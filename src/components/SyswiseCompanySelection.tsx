@@ -55,7 +55,8 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
   const showChoice = Boolean(identity && (identity.roles.length !== 1 || switching))
   const companies = [...new Map((identity?.roles || []).map(role => [role.companyId, role.companyName])).entries()]
   const noRoles = identity && identity.roles.length === 0
-  return <main className="min-h-screen bg-tw-bg flex items-center justify-center p-5">
+  // While connecting (or opening the only role) the Pickiti opening screen stays over this.
+  return <main data-pk-hold={!showChoice && !error ? '' : undefined} className="min-h-screen bg-tw-bg flex items-center justify-center p-5">
     <section className="card w-full max-w-lg p-6 sm:p-8">
       <img src="/taskwise/icon-192.png" alt="TaskWise" className="h-14 w-14 rounded-xl mb-5" />
       <h1 className="page-title">{showChoice ? (noRoles ? 'Welcome to TaskWise' : 'Choose your company') : error ? 'Taskwise access' : 'Opening Taskwise'}</h1>

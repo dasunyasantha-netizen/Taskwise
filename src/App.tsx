@@ -275,7 +275,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-tw-bg flex items-center justify-center">
+      <div data-pk-hold className="min-h-screen bg-tw-bg flex items-center justify-center">
         <LoadingBlock />
       </div>
     )

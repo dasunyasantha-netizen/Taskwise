@@ -4,6 +4,45 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <!-- Pickiti hand-off splash (App Kit: template/handoff-splash.html). The same picture as the
+       Pickiti launch page and /sso/<app>, so opening the app from Pickiti reads as one screen.
+       It stays up while any element marked data-pk-hold (the app's own loading screen) is shown. -->
+  <script>(function(){try{var t=localStorage.getItem('pickiti_theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-pk-handoff',t)}catch(e){}})();</script>
+  <style>
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+    .pk-handoff {
+      --pkh-bg: oklch(0.985 0.01 85); --pkh-tile: oklch(0.95 0.04 85); --pkh-line: oklch(0.88 0.06 85);
+      --pkh-gold: oklch(0.48 0.1 70); --pkh-brand: oklch(0.5 0.17 25); --pkh-text: oklch(0.22 0.01 60);
+      --pkh-track: oklch(0.9 0.03 85);
+      position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; background: var(--pkh-bg); color: var(--pkh-text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: opacity 240ms ease;
+    }
+    :root[data-pk-handoff='dark'] .pk-handoff {
+      --pkh-bg: oklch(0.16 0.012 50); --pkh-tile: oklch(0.25 0.02 60); --pkh-line: oklch(0.34 0.03 70);
+      --pkh-gold: oklch(0.82 0.11 82); --pkh-brand: oklch(0.55 0.17 25); --pkh-text: oklch(0.95 0.015 85);
+      --pkh-track: oklch(0.28 0.02 60);
+    }
+    .pk-handoff__icon {
+      display: flex; align-items: center; justify-content: center; width: 92px; height: 92px; border-radius: 27px;
+      background: var(--pkh-tile); border: 1px solid var(--pkh-line); color: var(--pkh-gold);
+      box-shadow: 0 18px 40px -22px rgba(60, 40, 10, 0.45); view-transition-name: pk-handoff-icon;
+    }
+    .pk-handoff__icon svg { display: block; }
+    .pk-handoff__icon--logo { overflow: hidden; background: #fff; border-color: rgba(0, 0, 0, 0.06); }
+    .pk-handoff__icon--logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .pk-handoff__name { margin-top: 18px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; view-transition-name: pk-handoff-name; }
+    .pk-handoff__bar { position: relative; margin-top: 22px; width: 112px; height: 3px; border-radius: 3px; background: var(--pkh-track); overflow: hidden; view-transition-name: pk-handoff-bar; }
+    .pk-handoff__bar > span { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 3px; background: var(--pkh-brand); animation: pk-handoff-slide 1100ms cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+    @keyframes pk-handoff-slide { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
+    .pk-handoff--out { opacity: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .pk-handoff__bar > span { animation-duration: 2200ms; }
+      .pk-handoff { transition: none; }
+      ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+    }
+  </style>
     <meta name="theme-color" content="#f4f6fa" />
     <script>
       // Apply saved light/dark theme and Sinhala font before first paint (src/hooks/useTheme.ts, useSinhalaFont.ts)
@@ -22,7 +61,7 @@
     <link rel="canonical" href="https://syswise.lk/taskwise/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Serif+Sinhala:wght@400;500;600;700&family=Maname&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Noto+Serif+Sinhala:wght@400;500;600;700&family=Maname&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
       .seo-page-heading {
         position: absolute;
@@ -41,7 +80,13 @@
     </script>
   </head>
   <body>
+  <div id="pk-handoff" class="pk-handoff" role="status" aria-live="polite">
+    <span class="pk-handoff__icon pk-handoff__icon--logo"><img src="/pickiti/apps/taskwise.svg" alt="" width="92" height="92" onerror="this.onerror=null;this.src='%BASE_URL%icon.svg'"></span>
+    <span class="pk-handoff__name">TaskWise</span>
+    <span class="pk-handoff__bar" aria-hidden="true"><span></span></span>
+  </div>
     <div id="root"><h1 class="seo-page-heading">TaskWise Team Task Management</h1></div>
+  <script>(function(){var s=document.getElementById('pk-handoff'),r=document.getElementById('root');if(!s)return;var b=s.querySelector('.pk-handoff__bar>span');if(b)b.style.animationDelay='-'+(Date.now()%1100)+'ms';var done=false,o=null;function hide(){if(done)return;done=true;if(o)o.disconnect();requestAnimationFrame(function(){requestAnimationFrame(function(){s.classList.add('pk-handoff--out');setTimeout(function(){s.remove()},320)})})}window.pickitiHandoffDone=hide;function check(){if(!r||r.querySelector('[data-pk-hold]'))return;for(var c=r.firstElementChild;c;c=c.nextElementSibling){if(!c.classList.contains('seo-page-heading'))return hide()}}if(r&&window.MutationObserver){o=new MutationObserver(check);o.observe(r,{childList:true,subtree:true,attributes:true,attributeFilter:['data-pk-hold']})}setTimeout(hide,12000)})();</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
