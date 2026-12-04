@@ -11,7 +11,15 @@ export interface ImpersonationInfo {
   reason: string
 }
 
+export interface CompanyPlan {
+  plan: 'trial' | 'free' | 'subscribed'
+  trialEndsAt?: string | null
+  seatsUsed?: number
+  freeSeats?: number
+}
+
 export interface AuthUser {
+  companyPlan?: CompanyPlan | null
   roleBasedIdentity?: boolean
   isLetterAssigner?: boolean
   roleId?: string

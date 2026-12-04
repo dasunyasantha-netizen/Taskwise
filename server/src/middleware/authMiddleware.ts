@@ -5,6 +5,7 @@ import { fixedRoleMetadata, isRoleAlias } from '../helpers/fixedRoles'
 import { TEST_WORKSPACE, testSandboxState, resetTestSandbox } from '../helpers/testSandbox'
 import { localDate } from '../helpers/ysoRules'
 import { requestContext } from '../helpers/requestContext'
+import { companyPlan, FREE_SEATS, OVER_CAP_MESSAGE, seatsUsed } from '../helpers/plans'
 
 export interface AuthPayload {
   roleBasedIdentity?: boolean
@@ -35,6 +36,8 @@ declare global {
     }
   }
 }
+
+const companySelect = { id: true, status: true, subscribed: true, trialEndsAt: true } as const
 
 const SRI_LANKA_UTC_OFFSET_MS = 5.5 * 60 * 60 * 1000
 
@@ -83,10 +86,16 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
       }
     }
     const actor = payload.actorType === 'director'
-      ? await prisma.director.findFirst({ where: { id: payload.actorId, workspaceId: payload.workspaceId, isActive: true }, select: { company: { select: { status: true } } } })
-      : await prisma.personnel.findFirst({ where: { id: payload.actorId, workspaceId: payload.workspaceId, isActive: true, deletedAt: null }, select: { company: { select: { status: true } } } })
+      ? await prisma.director.findFirst({ where: { id: payload.actorId, workspaceId: payload.workspaceId, isActive: true }, select: { company: { select: companySelect } } })
+      : await prisma.personnel.findFirst({ where: { id: payload.actorId, workspaceId: payload.workspaceId, isActive: true, deletedAt: null }, select: { company: { select: companySelect } } })
     if (!actor || (actor.company && actor.company.status !== 'ACTIVE')) {
       res.status(401).json({ error: 'This role is no longer active.' }); return
+    }
+    // Free plan over its seat cap: view only, except removing team members (and signing in/out).
+    if (actor.company && !['GET', 'HEAD', 'OPTIONS'].includes(req.method || 'GET') && companyPlan(actor.company) === 'free'
+        && !/^\/api\/(auth|workspace\/personnel\/[^/]+$)/.test(String(req.originalUrl || '').split('?')[0])
+        && await seatsUsed(actor.company.id) > FREE_SEATS) {
+      res.status(403).json({ error: OVER_CAP_MESSAGE, code: 'company_read_only' }); return
     }
     const contact = await prisma.migrationRoleContact.findUnique({ where: { actorType_actorId_holderKey: {
       actorType: payload.actorType, actorId: payload.actorId, holderKey: payload.authenticationMethod === 'syswise' ? payload.holderKey || '' : '' } } })

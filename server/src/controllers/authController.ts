@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import prisma from '../prisma'
+import { planSummary } from '../helpers/plans'
 import { companyLoginPrefix, resolveLoginLookup } from '../helpers/phone'
 import { getEnabledFeatures } from '../helpers/features'
 import { ysoRole } from '../helpers/ysoAccess'
@@ -315,7 +316,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
             select: { companyName: true, companyLogo: true }
           })
         : null
-      res.json({ actorId, actorType, workspaceId, ...director, companyPrefix: director?.company?.prefix, companyName: workspace?.companyName, companyLogo: workspace?.companyLogo, features, ...identityContact })
+      res.json({ actorId, actorType, workspaceId, ...director, companyPrefix: director?.company?.prefix, companyName: workspace?.companyName, companyLogo: workspace?.companyLogo, features, ...identityContact, companyPlan: await planSummary(director?.companyId) })
     } else {
       const personnel = await prisma.personnel.findUnique({
         where: { id: actorId },
@@ -327,7 +328,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
             select: { companyName: true, companyLogo: true }
           })
         : null
-      res.json({ actorId, actorType, workspaceId, ...personnel, layerNumber: personnel?.department.layer.number, ysoRole: ysoRole(personnel?.department), companyPrefix: personnel?.company?.prefix, companyName: workspace?.companyName, companyLogo: workspace?.companyLogo, features, ...identityContact })
+      res.json({ actorId, actorType, workspaceId, ...personnel, layerNumber: personnel?.department.layer.number, ysoRole: ysoRole(personnel?.department), companyPrefix: personnel?.company?.prefix, companyName: workspace?.companyName, companyLogo: workspace?.companyLogo, features, ...identityContact, companyPlan: await planSummary(personnel?.companyId) })
     }
   } catch (err) {
     console.error(err)

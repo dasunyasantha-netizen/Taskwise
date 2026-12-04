@@ -15,7 +15,7 @@ export const ta: Record<string, string> = {
   'Company Features': 'நிறுவன வசதிகள்', 'My Profile': 'எனது சுயவிவரம்',
   'Insurance': 'காப்புறுதி', 'Groups': 'குழுக்கள்', 'More': 'மேலும்',
   'My Queue': 'எனது வரிசை', 'Board View': 'பலகைக் காட்சி', 'YSO Hub': 'இ.சே.அ மையம்',
-  'Profile': 'சுயவிவரம்', 'Sign out': 'வெளியேறு', 'Personnel': 'பணியாளர்',
+  'Profile': 'சுயவிவரம்', 'Sign out': 'வெளியேறு', 'Switch company': 'நிறுவனத்தை மாற்று', 'Personnel': 'பணியாளர்',
   'Back to Pickiti': 'Pickiti க்குத் திரும்பு', 'Back to SysWise': 'SysWise க்குத் திரும்பு',
   'Work': 'பணி', 'Review': 'மீளாய்வு', 'Insights': 'தரவுப் பகுப்பாய்வு', 'Manage': 'நிர்வகி',
   'SysWise Admin': 'SysWise நிர்வாகி', 'My Work': 'எனது பணி', 'Workspace': 'பணியிடம்',

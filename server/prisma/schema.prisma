@@ -132,6 +132,11 @@ model Company {
   workspaceId          String?    @unique
   workspace            Workspace?
   createdFromRequestId String?    @unique
+  // Self-serve companies start unsubscribed: a 30-day free trial, then the Free plan
+  // (3 team members) until they subscribe. Approved and older companies are subscribed.
+  subscribed           Boolean    @default(true)
+  trialEndsAt          DateTime?
+  createdByPhone       String?
   createdAt            DateTime   @default(now())
   updatedAt            DateTime   @updatedAt
 
@@ -141,6 +146,7 @@ model Company {
   features  CompanyFeature[]
 
   @@index([status])
+  @@index([createdByPhone])
 }
 
 model CompanyFeature {

@@ -2,6 +2,7 @@ import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
 import prisma from '../prisma'
+import { companyPlan, FREE_SEATS, SEAT_LIMIT_MESSAGE, seatsUsed } from '../helpers/plans'
 import { makeLoginId, normalizeSriLankanPhone, companyLoginPrefix } from '../helpers/phone'
 import { isFourLevelWorkspace, resolveDepartmentCategory, resolveSupervisor } from '../helpers/hierarchy'
 import { usesFixedRoles } from '../helpers/fixedRoles'
@@ -255,6 +256,9 @@ export async function createPersonnel(req: Request, res: Response): Promise<void
     const companyPrefix = companyLoginPrefix(director?.company)
     const loginId = makeLoginId(companyPrefix, normalized.local)
 
+    if (companyId && companyPlan(director?.company) === 'free' && await seatsUsed(companyId) >= FREE_SEATS) {
+      res.status(403).json({ error: SEAT_LIMIT_MESSAGE, code: 'seat_limit' }); return
+    }
     if (companyId) {
       const sameCompanyPhone = await prisma.personnel.findFirst({ where: { companyId, normalizedPhone: normalized.canonical, deletedAt: null } })
       if (sameCompanyPhone) { res.status(409).json({ error: 'Phone number already registered in this company' }); return }

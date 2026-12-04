@@ -82,6 +82,13 @@ export function launcherHomeUrl(source: LaunchSource = currentLaunchSource()): s
   return `${origin}${source === 'pickiti' ? '/pickiti' : '/apps'}`;
 }
 
+/** Back through the Syswise hand-off with `switch=1`: the company list, including "Start your own company". */
+export function switchCompanyUrl(source: LaunchSource = currentLaunchSource()): string {
+  const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  const origin = currentLauncherOrigin() || (local ? (import.meta.env.VITE_SYSWISE_FRONTEND_URL || 'http://localhost:3100') : window.location.origin)
+  return `${origin}/sso/taskwise?source=${source}&switch=1`
+}
+
 /** The shared identity site also owns logout, so separate local app origins can clear its session. */
 export function sharedIdentityUrl(action: 'login' | 'logout', source: LaunchSource = currentLaunchSource()): string {
   const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)

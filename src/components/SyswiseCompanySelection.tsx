@@ -4,17 +4,29 @@ import type { AuthUser } from '../types'
 import { launcherHomeUrl, sharedIdentityUrl } from '../services/launchSource'
 import { Icon } from './ui/Icon'
 
+type Available = Awaited<ReturnType<typeof authApi.exchangeSyswise>>
+
 export default function SyswiseCompanySelection({ code, onLogin }: {
   code: string; onLogin: (token: string, user: AuthUser) => void;
 }) {
   const started = useRef(false)
-  const [identity, setIdentity] = useState<Awaited<ReturnType<typeof authApi.exchangeSyswise>> | null>(null)
+  // "Switch company" comes back here with switch=1: always show the list, never reopen the only role.
+  const [switching] = useState(() => new URLSearchParams(window.location.search).get('switch') === '1')
+  const [identity, setIdentity] = useState<Available | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const openRole = async (available: Awaited<ReturnType<typeof authApi.exchangeSyswise>>, id: string) => {
+  const [name, setName] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const [showStart, setShowStart] = useState(false)
+  const clearSwitch = () => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('switch')) { url.searchParams.delete('switch'); window.history.replaceState({}, '', url.pathname + url.search + url.hash) }
+  }
+  const openRole = async (available: Available, id: string) => {
     setBusy(true); setError('')
     try {
       const result = await authApi.selectSyswiseRole(available.selectionToken, id)
+      clearSwitch()
       onLogin(result.token, result.user)
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not open this company.'); setBusy(false) }
   }
@@ -23,30 +35,70 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
     started.current = true
     authApi.exchangeSyswise(code).then(async available => {
       setIdentity(available)
-      if (available.roles.length === 1) await openRole(available, available.roles[0].contactId)
+      if (available.roles.length === 1 && !switching) await openRole(available, available.roles[0].contactId)
     }).catch(e => setError(e.message))
   }, [code])
   const choose = async (id: string) => {
     if (!identity || busy) return
     await openRole(identity, id)
   }
-  const showChoice = Boolean(identity && identity.roles.length > 1)
+  const startCompany = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!identity || busy || !agreed) return
+    setBusy(true); setError('')
+    try {
+      const result = await authApi.createSyswiseCompany(identity.selectionToken, name.trim())
+      clearSwitch()
+      onLogin(result.token, result.user)
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not create your company.'); setBusy(false) }
+  }
+  const showChoice = Boolean(identity && (identity.roles.length !== 1 || switching))
   const companies = [...new Map((identity?.roles || []).map(role => [role.companyId, role.companyName])).entries()]
+  const noRoles = identity && identity.roles.length === 0
   return <main className="min-h-screen bg-tw-bg flex items-center justify-center p-5">
     <section className="card w-full max-w-lg p-6 sm:p-8">
       <img src="/taskwise/icon-192.png" alt="TaskWise" className="h-14 w-14 rounded-xl mb-5" />
-      <h1 className="page-title">{showChoice ? 'Choose your company' : error ? 'Taskwise access' : 'Opening Taskwise'}</h1>
-      <p className="mt-2 mb-6 text-sm text-tw-text-secondary">{showChoice ? 'Select the company and role you want to open in Taskwise.' : 'Connecting your account to your company role.'}</p>
+      <h1 className="page-title">{showChoice ? (noRoles ? 'Welcome to TaskWise' : 'Choose your company') : error ? 'Taskwise access' : 'Opening Taskwise'}</h1>
+      <p className="mt-2 mb-6 text-sm text-tw-text-secondary">{!showChoice ? 'Connecting your account to your company role.'
+        : noRoles ? `No company has given ${identity!.phone || 'your number'} a role yet. Ask your Director to add this number, or start your own company.`
+        : 'Select the company and role you want to open in Taskwise.'}</p>
       {!showChoice && !error && <p role="status" className="text-sm text-tw-text-secondary">Connecting your account…</p>}
-      {showChoice && companies.map(([id, name]) => <div key={id} className="mb-5">
-        <h2 className="font-semibold text-tw-text mb-2">{name}</h2>
-        {identity!.roles.filter(r => r.companyId === id).map(role => <button key={role.contactId} disabled={busy}
-          onClick={() => void choose(role.contactId)} className="w-full flex items-center justify-between p-4 mb-2 rounded-xl border border-tw-border bg-tw-surface text-left hover:border-tw-primary/50 hover:bg-tw-hover transition-colors disabled:opacity-50">
-          <span>{role.roleName}</span><span aria-hidden="true" className="text-tw-text-muted"><Icon name="arrowRight" className="w-4 h-4" /></span>
-        </button>)}
-      </div>)}
+      {showChoice && companies.map(([id, companyName]) => {
+        const plan = identity!.roles.find(r => r.companyId === id)?.plan
+        return <div key={id} className="mb-5">
+          <h2 className="font-semibold text-tw-text mb-2 flex items-center gap-2">{companyName}
+            {plan === 'trial' && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Free trial</span>}
+            {plan === 'free' && <span className="rounded-full bg-tw-hover px-2 py-0.5 text-[11px] font-medium text-tw-text-secondary">Free plan</span>}
+          </h2>
+          {identity!.roles.filter(r => r.companyId === id).map(role => <button key={role.contactId} disabled={busy}
+            onClick={() => void choose(role.contactId)} className="w-full flex items-center justify-between p-4 mb-2 rounded-xl border border-tw-border bg-tw-surface text-left hover:border-tw-primary/50 hover:bg-tw-hover transition-colors disabled:opacity-50">
+            <span>{role.roleName}</span><span aria-hidden="true" className="text-tw-text-muted"><Icon name="arrowRight" className="w-4 h-4" /></span>
+          </button>)}
+        </div>
+      })}
+      {showChoice && identity!.canStartCompany && (!showStart && !noRoles
+        ? <button type="button" onClick={() => setShowStart(true)} className="w-full flex items-center gap-2 p-4 mb-5 rounded-xl border border-dashed border-tw-primary/50 text-left text-tw-primary font-semibold hover:bg-tw-hover">
+            <Icon name="plus" className="w-4 h-4" /> Start your own company
+          </button>
+        : <form onSubmit={startCompany} className="mb-5 rounded-xl border border-tw-border p-4">
+            <h2 className="font-semibold text-tw-text">Start your own company</h2>
+            <p className="mt-1 text-sm text-tw-text-secondary">You become its Director and add your team. No approval needed.</p>
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+              <p className="font-semibold">This is a {identity!.trialDays}-day free trial.</p>
+              <p className="mt-1">When the trial ends you will need to buy a subscription to keep every feature. Without one, your company is
+                capped at the Free plan: up to {identity!.freeSeats} team members. Your work stays yours either way. One free trial per mobile number.</p>
+            </div>
+            <label className="mt-3 flex items-start gap-2 text-[13px] text-tw-text">
+              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-0.5" />
+              <span>I understand this is a free trial and that after {identity!.trialDays} days it needs a subscription or moves to the Free plan.</span>
+            </label>
+            <div className="mt-3 flex gap-2">
+              <input className="input flex-1" maxLength={120} required value={name} onChange={e => setName(e.target.value)} placeholder="Company name" />
+              <button type="submit" className="btn-primary" disabled={busy || !agreed || name.trim().length < 2}>Start free trial</button>
+            </div>
+          </form>)}
       {error && <p role="alert" className="alert-error mb-4">{error}</p>}
-      {error && identity?.roles.length === 1 && <button disabled={busy} onClick={() => void choose(identity.roles[0].contactId)} className="btn-primary block mb-4">Try again</button>}
+      {error && identity?.roles.length === 1 && !switching && <button disabled={busy} onClick={() => void choose(identity.roles[0].contactId)} className="btn-primary block mb-4">Try again</button>}
       <a href={launcherHomeUrl()} className="text-sm text-tw-primary font-semibold">Back to your apps</a>
       {error && <a href={sharedIdentityUrl('logout', 'pickiti')} className="block mt-4 text-sm text-tw-text-secondary underline">Sign in with a different Pickiti account</a>}
     </section>

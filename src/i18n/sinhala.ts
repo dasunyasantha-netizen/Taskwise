@@ -289,7 +289,7 @@ export const si: Record<string, string> = {
   'Insurance': 'රක්ෂණය', 'Groups': 'කණ්ඩායම්', 'More': 'තවත්',
   'My Queue': 'මගේ පෝලිම', 'Board View': 'පුවරු දසුන', 'YSO Hub': 'තරුණ සේවා නිලධාරී මධ්‍යස්ථානය',
   'Profile': 'පැතිකඩ',
-  'Sign out': 'පිටවන්න', 'Personnel': 'කාර්ය මණ්ඩලය',
+  'Sign out': 'පිටවන්න', 'Switch company': 'වෙනත් සමාගමකට මාරු වන්න', 'Personnel': 'කාර්ය මණ්ඩලය',
   'Back to Pickiti': 'Pickiti වෙත ආපසු',
   'Work': 'වැඩ', 'Review': 'සමාලෝචනය', 'Insights': 'දත්ත විශ්ලේෂණ', 'Manage': 'කළමනාකරණය',
   'SysWise Admin': 'SysWise පරිපාලක', 'My Work': 'මගේ වැඩ', 'Workspace': 'වැඩබිම',

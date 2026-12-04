@@ -3,6 +3,8 @@ import type { AuthUser } from '../types'
 import type { PushState } from '../hooks/usePWA'
 import { useLanguage, LanguageToggle } from '../i18n/Language'
 import { Icon } from './ui/Icon'
+import PlanNote from './PlanNote'
+import { switchCompanyUrl } from '../services/launchSource'
 import { ThemeToggle, SinhalaFontPicker } from './ui/Primitives'
 import type { MobileNavItem } from './MobileNav'
 
@@ -119,6 +121,12 @@ export default function MobileUserMenu({ user, roleLabel, onProfile, onSettings,
               <SinhalaFontPicker compact />
             </div>
           </div>
+          {user.companyPlan && user.companyPlan.plan !== 'subscribed' && <div className="px-4 py-3 border-t border-tw-border"><PlanNote user={user} /></div>}
+          {!user.impersonation && <a href={switchCompanyUrl()}
+            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-tw-text hover:bg-tw-hover transition-colors border-t border-tw-border">
+            <Icon name="swap" className="w-4 h-4" />
+            {t('Switch company')}
+          </a>}
           <button onClick={act(onLogout)}
             className="w-full flex items-center gap-3 px-4 py-3 text-sm text-tw-danger hover:bg-tw-danger-light transition-colors border-t border-tw-border">
             <Icon name="logout" className="w-4 h-4" />

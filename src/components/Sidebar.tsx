@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { AuthUser, ViewMode } from '../types'
 import { useLanguage } from '../i18n/Language'
 import { Icon, type IconName } from './ui/Icon'
+import PlanNote from './PlanNote'
+import { switchCompanyUrl } from '../services/launchSource'
 
 export type SidebarIcon = IconName
 
@@ -149,11 +151,16 @@ export default function Sidebar({ user, roleLabel, sections, activeView, onSelec
               </div>
             )}
           </button>
+          {!user.impersonation && <a href={switchCompanyUrl()} title={t('Switch company')} aria-label={t('Switch company')}
+            className="p-2 rounded-lg text-tw-text-muted hover:text-tw-text hover:bg-tw-hover transition-colors flex-shrink-0">
+            <Icon name="swap" className="w-4 h-4" />
+          </a>}
           <button onClick={onLogout} title={t('Sign out')} aria-label={t('Sign out')}
             className="p-2 rounded-lg text-tw-text-muted hover:text-tw-danger hover:bg-tw-hover transition-colors flex-shrink-0">
             <Icon name="logout" className="w-4 h-4" />
           </button>
         </div>
+        {!collapsed && <div className="mt-2"><PlanNote user={user} /></div>}
         {!collapsed && <p className="text-center text-[10.5px] text-tw-text-muted mt-2">Created by SysWise</p>}
       </div>
     </aside>

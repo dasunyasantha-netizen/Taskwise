@@ -65,7 +65,9 @@ export const api = {
 
 // ─── Auth ───────────────────────────────────────────────────────────────────
 export const authApi = {
-  exchangeSyswise: (code: string) => api.post<{ selectionToken: string; roles: Array<{ contactId: string; companyId: string; companyName: string; roleName: string }> }>('/auth/syswise/exchange', { code }),
+  exchangeSyswise: (code: string) => api.post<{ selectionToken: string; phone: string; canStartCompany: boolean; trialDays: number; freeSeats: number;
+    roles: Array<{ contactId: string; companyId: string; companyName: string; roleName: string; plan?: 'trial' | 'free' | 'subscribed' }> }>('/auth/syswise/exchange', { code }),
+  createSyswiseCompany: (selectionToken: string, name: string) => api.post<{ token: string; user: import('../types').AuthUser }>('/auth/syswise/new-company', { selectionToken, name, understood: true }),
   selectSyswiseRole: (selectionToken: string, contactId: string) => api.post<{ token: string; user: import('../types').AuthUser }>('/auth/syswise/select', { selectionToken, contactId }),
   managedRoleContacts: () => api.get<ManagedRoleContact[]>('/auth/role-contacts'),
   assignRoleContact: (actorType: string, actorId: string, data: { country: string; phone: string; email?: string; holderKey?: string; holderName?: string }) => api.put('/auth/role-contacts/' + actorType + '/' + actorId, data),

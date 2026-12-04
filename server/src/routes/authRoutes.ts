@@ -11,12 +11,13 @@ import {
 } from '../controllers/webAuthnController'
 import { authenticateToken, requireSyswiseAdmin } from '../middleware/authMiddleware'
 import { getMigrationContact, saveMigrationContact, getManagedMigrationContacts, assignMigrationContact, addRoleHolder, removeRoleHolder } from '../controllers/migrationContactController'
-import { exchangeSyswiseCode, selectSyswiseRole } from '../controllers/syswiseController'
+import { createSyswiseCompany, exchangeSyswiseCode, selectSyswiseRole } from '../controllers/syswiseController'
 import { supportVerificationOptions, supportVerificationVerify } from '../controllers/supportVerificationController'
 
 const router = Router()
 router.post('/syswise/exchange', exchangeSyswiseCode)
 router.post('/syswise/select', selectSyswiseRole)
+router.post('/syswise/new-company', createSyswiseCompany)
 router.get('/role-contacts', authenticateToken, getManagedMigrationContacts)
 router.put('/role-contacts/:actorType/:actorId', authenticateToken, assignMigrationContact)
 router.post('/role-contacts/:actorType/:actorId/holders', authenticateToken, addRoleHolder)
