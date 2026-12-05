@@ -347,6 +347,8 @@ model MigrationRoleContact {
   // have extra named holders who share its access; each signs in separately.
   holderKey      String    @default("")
   holderName     String?
+  // Last heartbeat in the closed-test company ("who else is testing now").
+  lastSeenAt     DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

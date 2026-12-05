@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import TestingNowBanner from './TestingNowBanner'
 import type { AuthUser, ViewMode, Project, Task, AuditLog, TaskComment, Layer, Personnel } from '../types'
 import ElapsedDays from './ElapsedDays'
 import { projectApi, taskApi, auditApi, workspaceApi, taskGroupApi } from '../services/apiService'
@@ -1085,6 +1086,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
             <MobileUserMenu user={user} roleLabel="Director" onProfile={() => setView('profile' as ViewMode)} onSettings={() => setView('settings' as ViewMode)} onLogout={onLogout} onUserUpdate={onUserUpdate} onRefresh={refreshAll} launcher={{ href: launcherHomeUrl('pickiti'), label: 'Back to Pickiti' }} onInstall={canInstall ? (isIOS ? () => setShowIOSGuide(true) : installApp) : undefined} push={pushState} onEnablePush={enablePush} />
           </div>
         </header>
+        <TestingNowBanner />
 
         <main ref={mainRef} className="flex-1 overflow-auto pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-0">
 

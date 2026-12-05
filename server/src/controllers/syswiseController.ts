@@ -225,3 +225,31 @@ async function randomPrefix(): Promise<string> {
     if (!await prisma.company.findFirst({ where: { prefix: candidate }, select: { id: true } })) return candidate
   }
 }
+
+/**
+ * GET /api/auth/testing-now — in the closed-test company: records that the caller is here
+ * and names who else was here in the last 10 minutes, so testers aren't surprised by
+ * records others add. Elsewhere it answers { closedTest: false }.
+ */
+export async function testingNow(req: Request, res: Response): Promise<void> {
+  const u = req.user!
+  const company = await prisma.company.findFirst({ where: { workspaceId: u.workspaceId }, select: { prefix: true } })
+  if (!company || company.prefix !== (process.env.TASKWISE_CLOSED_TEST_PREFIX || 'PKTEST')) { res.json({ closedTest: false, others: [] }); return }
+  const now = new Date()
+  if (u.authenticationMethod === 'syswise' && !u.impersonationSessionId) {
+    await prisma.migrationRoleContact.updateMany({ where: { actorType: u.actorType, actorId: u.actorId, holderKey: u.holderKey || '' }, data: { lastSeenAt: now } })
+  }
+  const recent = await prisma.migrationRoleContact.findMany({
+    where: { workspaceId: u.workspaceId, lastSeenAt: { gte: new Date(now.getTime() - 10 * 60_000) },
+      ...(u.syswiseUserId ? { NOT: { syswiseUserId: u.syswiseUserId } } : {}) },
+    orderBy: { lastSeenAt: 'desc' },
+  })
+  const directors = new Map((await prisma.director.findMany({ where: { id: { in: recent.filter(c => c.actorType === 'director').map(c => c.actorId) } }, select: { id: true, name: true } })).map(d => [d.id, d.name]))
+  const people = new Map((await prisma.personnel.findMany({ where: { id: { in: recent.filter(c => c.actorType === 'personnel').map(c => c.actorId) } }, select: { id: true, name: true } })).map(p => [p.id, p.name]))
+  const others = new Map<string, string>()
+  for (const c of recent) {
+    const key = String(c.syswiseUserId ?? c.phoneE164)
+    if (!others.has(key)) others.set(key, c.holderName || (c.actorType === 'director' ? directors.get(c.actorId) : people.get(c.actorId)) || 'A tester')
+  }
+  res.json({ closedTest: true, others: [...others.values()] })
+}

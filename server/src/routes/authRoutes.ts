@@ -11,7 +11,7 @@ import {
 } from '../controllers/webAuthnController'
 import { authenticateToken, requireSyswiseAdmin } from '../middleware/authMiddleware'
 import { getMigrationContact, saveMigrationContact, getManagedMigrationContacts, assignMigrationContact, addRoleHolder, removeRoleHolder } from '../controllers/migrationContactController'
-import { createSyswiseCompany, exchangeSyswiseCode, selectSyswiseRole } from '../controllers/syswiseController'
+import { createSyswiseCompany, exchangeSyswiseCode, selectSyswiseRole, testingNow } from '../controllers/syswiseController'
 import { supportVerificationOptions, supportVerificationVerify } from '../controllers/supportVerificationController'
 
 const router = Router()
@@ -26,6 +26,7 @@ router.delete('/role-contacts/:actorType/:actorId/holders/:holderKey', authentic
 router.post('/login',                   unifiedLogin)
 router.post('/director/register',       directorRegister)
 router.get('/me',                       authenticateToken, getMe)
+router.get('/testing-now',              authenticateToken, testingNow)
 router.get('/migration-contact',        authenticateToken, getMigrationContact)
 router.post('/migration-contact',       authenticateToken, saveMigrationContact)
 router.put('/language', authenticateToken, async (req, res) => {

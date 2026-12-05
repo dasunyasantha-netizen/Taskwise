@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import TestingNowBanner from './TestingNowBanner'
 import type { AuthUser, ViewMode, Task, Project, Personnel, TaskProgressLog } from '../types'
 import { taskApi, projectApi, workspaceApi } from '../services/apiService'
 import NotificationsMenu from './NotificationsMenu'
@@ -1153,6 +1154,7 @@ export default function PersonnelDashboard({ user, currentView, setView, onLogou
             <MobileUserMenu user={user} roleLabel="Personnel" onProfile={() => navigate('profile' as ViewMode)} onLogout={onLogout} onUserUpdate={onUserUpdate} links={mobileMoreItems} onNavigate={item => { navigate(item.view); setSelectedProject(null) }} onRefresh={refreshAll} launcher={{ href: launcherHomeUrl('pickiti'), label: 'Back to Pickiti' }} onInstall={canInstall ? (isIOS ? () => setShowIOSGuide(true) : installApp) : undefined} push={pushState} onEnablePush={enablePush} />
           </div>
         </header>
+        <TestingNowBanner />
 
         <main ref={mainRef} className="flex-1 overflow-auto pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-0">
           {/* ── MY QUEUE ──────────────────────────────────────────────── */}

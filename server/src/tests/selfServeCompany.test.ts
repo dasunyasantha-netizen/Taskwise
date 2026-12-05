@@ -102,6 +102,21 @@ async function main() {
     r = await exchange()
     assert.deepEqual(r.body.roles, []); assert.equal(await db.migrationRoleContact.count({ where: { holderKey: 'tester-88' } }), 0)
   })
+  await test('the test company banner names who else is testing now', async () => {
+    process.env.TASKWISE_CLOSED_TEST_PREFIX = 'AB'
+    globalThis.fetch = (async () => new Response(JSON.stringify({ user: { id: 89, phone: '+94771238889', name: 'Nimal Now', pickiti_tester: true }, roles: [] }), { status: 200 })) as any
+    const r = await exchange()
+    const s = res(); await sso.selectSyswiseRole(req({ selectionToken: r.body.selectionToken, contactId: r.body.roles[0].contactId }), s)
+    const now = async (tok: string) => {
+      const reqq: any = { headers: { authorization: 'Bearer ' + tok }, method: 'GET', originalUrl: '/api/auth/testing-now', body: {} }
+      const out = res(); await authenticateToken(reqq, out, () => {}); await sso.testingNow(reqq, out); return out.body
+    }
+    assert.deepEqual(await now(s.body.token), { closedTest: true, others: [] })
+    assert.deepEqual(await now(token), { closedTest: true, others: ['Nimal Now'] })
+    assert.deepEqual(await now(s.body.token), { closedTest: true, others: ['Asha Perera'] })
+    process.env.TASKWISE_CLOSED_TEST_PREFIX = 'NONE'
+    assert.deepEqual(await now(token), { closedTest: false, others: [] })
+  })
   console.log(`${passed} self-serve company tests passed`)
   await db.$disconnect()
 }
