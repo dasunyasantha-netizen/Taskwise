@@ -157,7 +157,7 @@ export async function getManagedMigrationContacts(req: Request, res: Response): 
     where: { workspaceId, actorId: { in: actorIds } },
   })
   const lookup = new Map(contacts.filter(c => !c.holderKey).map(contact => [`${contact.actorType}:${contact.actorId}`, contact]))
-  const holders = (id: string) => contacts.filter(c => c.actorType === 'director' && c.actorId === id && c.holderKey)
+  const holders = (id: string) => contacts.filter(c => c.actorType === 'director' && c.actorId === id && c.holderKey && !c.holderKey.startsWith('tester-'))
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
     .map(c => ({ holderKey: c.holderKey, holderName: c.holderName || '', contact: c }))
   res.json([

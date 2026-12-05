@@ -87,6 +87,21 @@ async function main() {
     await db.company.update({ where: { id: company.id }, data: { subscribed: true } })
     assert.equal((await authorize(token, 'POST', '/api/tasks')).allowed, true)
   })
+  await test('a Play closed-test tester gets every role in the test company, and loses them off the list', async () => {
+    process.env.TASKWISE_CLOSED_TEST_PREFIX = 'AB'
+    let tester = true
+    globalThis.fetch = (async () => new Response(JSON.stringify({ user: { id: 88, phone: '+94771238888', name: 'Tess Tester', pickiti_tester: tester }, roles: [] }), { status: 200 })) as any
+    const actors = await db.personnel.count({ where: { companyId: (await db.company.findFirstOrThrow()).id, isActive: true, deletedAt: null } }) + 1
+    let r = await exchange()
+    assert.equal(r.statusCode, 200); assert.equal(r.body.roles.length, actors)
+    assert.ok(r.body.roles.every((role: any) => role.roleName.startsWith('Tess Tester')))
+    const s = res(); await sso.selectSyswiseRole(req({ selectionToken: r.body.selectionToken, contactId: r.body.roles[0].contactId }), s)
+    assert.equal(s.statusCode, 200, JSON.stringify(s.body)); assert.equal(s.body.user.syswiseUserId, 88)
+    assert.equal(await db.migrationRoleContact.count({ where: { holderKey: 'tester-88', syncStatus: 'LOCAL' } }), actors)
+    tester = false
+    r = await exchange()
+    assert.deepEqual(r.body.roles, []); assert.equal(await db.migrationRoleContact.count({ where: { holderKey: 'tester-88' } }), 0)
+  })
   console.log(`${passed} self-serve company tests passed`)
   await db.$disconnect()
 }

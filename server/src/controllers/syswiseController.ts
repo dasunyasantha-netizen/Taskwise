@@ -14,7 +14,7 @@ import { syncMigrationContact } from './migrationContactController'
 
 type Assignment = { actorType: 'director' | 'personnel'; actorId: string; workspaceId: string; assignmentVersion: number; holderKey?: string }
 type Choice = jwt.JwtPayload & { purpose: string; syswiseUserId: number; assignments: Assignment[]; phone?: string; name?: string }
-type SyswiseIdentity = { user: { id: number; phone?: string; name?: string }; roles: Assignment[] }
+type SyswiseIdentity = { user: { id: number; phone?: string; name?: string; pickiti_tester?: boolean }; roles: Assignment[] }
 
 /** A Sri Lankan mobile (+947XXXXXXXX) in its local and E.164 forms, or null. */
 function lankanMobile(phone: string | undefined) {
@@ -44,6 +44,42 @@ async function availableRole(a: Assignment) {
   return { contact, actor, workspace }
 }
 
+/** The key of a Play closed-test tester's extra holder rows (see syncClosedTestRoles). */
+export const testerHolderKey = (syswiseUserId: number) => `tester-${syswiseUserId}`
+
+/**
+ * Pickiti says a person is a Play closed-test tester (their account email is on its tester
+ * list). They get every role in the test company (prefix TASKWISE_CLOSED_TEST_PREFIX,
+ * default PKTEST) as an extra holder of each role, kept only in TaskWise (never synced to
+ * Syswise). Leaving the list removes those rows; roles given by hand are never touched.
+ */
+async function syncClosedTestRoles(user: SyswiseIdentity['user']): Promise<Assignment[]> {
+  const holderKey = testerHolderKey(user.id)
+  if (!user.pickiti_tester) {
+    await prisma.migrationRoleContact.deleteMany({ where: { holderKey } })
+    return []
+  }
+  const company = await prisma.company.findFirst({ where: { prefix: process.env.TASKWISE_CLOSED_TEST_PREFIX || 'PKTEST', status: 'ACTIVE' } })
+  if (!company?.workspaceId) return []
+  const workspaceId = company.workspaceId
+  const directors = await prisma.director.findMany({ where: { companyId: company.id, isActive: true }, select: { id: true } })
+  const people = await prisma.personnel.findMany({ where: { companyId: company.id, isActive: true, deletedAt: null }, select: { id: true } })
+  const actors = [...directors.map(d => ({ actorType: 'director' as const, actorId: d.id })),
+    ...people.map(p => ({ actorType: 'personnel' as const, actorId: p.id }))]
+  const holderName = user.name || 'Tester'
+  const out: Assignment[] = []
+  for (const { actorType, actorId } of actors) {
+    const contact = await prisma.migrationRoleContact.upsert({
+      where: { actorType_actorId_holderKey: { actorType, actorId, holderKey } },
+      create: { actorType, actorId, holderKey, holderName, workspaceId, companyId: company.id, country: 'LK',
+        phoneE164: lankanMobile(user.phone)?.e164 || user.phone || '', syswiseUserId: user.id, syncStatus: 'LOCAL' },
+      update: { holderName, syswiseUserId: user.id },
+    })
+    out.push({ actorType, actorId, workspaceId, assignmentVersion: contact.assignmentVersion, holderKey })
+  }
+  return out
+}
+
 // A one-use, 60-second Syswise launch code is redeemed on the server. No
 // platform access token or arbitrary browser-supplied phone is accepted.
 export async function exchangeSyswiseCode(req: Request, res: Response): Promise<void> {
@@ -63,7 +99,9 @@ export async function exchangeSyswiseCode(req: Request, res: Response): Promise<
     if (!Number.isSafeInteger(identity.user?.id) || !Array.isArray(identity.roles)) throw new Error('Invalid identity response')
     const assignments: Assignment[] = []
     const roles = []
-    for (const a of identity.roles) {
+    const given = new Set(identity.roles.map(a => `${a.actorType}:${a.actorId}`))
+    const testerRoles = (await syncClosedTestRoles(identity.user)).filter(a => !given.has(`${a.actorType}:${a.actorId}`))
+    for (const a of [...identity.roles, ...testerRoles]) {
       if (!['director', 'personnel'].includes(a.actorType)) continue
       const role = await availableRole(a)
       if (!role) continue
