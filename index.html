@@ -8,6 +8,8 @@
        Pickiti launch page and /sso/<app>, so opening the app from Pickiti reads as one screen.
        It stays up while any element marked data-pk-hold (the app's own loading screen) is shown. -->
   <script>(function(){try{var t=localStorage.getItem('pickiti_theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-pk-handoff',t)}catch(e){}})();</script>
+  <!-- Pickiti text size (every app) + opening-screen colours -->
+  <script src="https://syswise.lk/pickiti/display.js"></script>
   <style>
     @view-transition { navigation: auto; }
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
