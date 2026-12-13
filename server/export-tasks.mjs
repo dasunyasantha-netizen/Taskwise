@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client'
-// Temporarily point at production DB for this export
-process.env.DATABASE_URL = 'postgresql://syswise_user:SysW1se2026!Secure@5.223.76.20:5432/taskwise_db?schema=public'
+// Set DATABASE_URL yourself before running; never write a connection string in this file.
+if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL first')
 import ExcelJS from 'exceljs'
 import path from 'path'
 import os from 'os'
