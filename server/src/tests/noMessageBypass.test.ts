@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '../../..')
 // The one gated sender. Add a new sender here only together with its gate.
 const GATED = new Set(['server/src/helpers/push.ts'])
 // Tests that mock the push library (they never reach a provider), and this guard itself.
-const MOCKS = new Set(['server/src/tests/stagingGate.test.ts', 'server/src/tests/noMessageBypass.test.ts'])
+const MOCKS = new Set(['server/src/tests/stagingGate.test.ts', 'server/src/tests/noMessageBypass.test.ts', 'server/src/tests/pushHolders.test.ts'])
 
 const LIBRARIES = ['web-push', 'nodemailer', 'twilio', 'firebase-admin', 'firebase/messaging', '@sendgrid/mail', '@sendgrid/client',
   'mailgun.js', 'mailgun-js', 'postmark', 'resend', '@aws-sdk/client-ses', '@aws-sdk/client-sesv2', '@aws-sdk/client-sns',
