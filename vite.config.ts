@@ -35,6 +35,9 @@ export default defineConfig({
   server: {
     port: 3500,
     proxy: {
+      // index.html loads /pickiti/display.js from its own origin; locally that is SysWise on :3100.
+      // If SysWise is not running the script just fails to load and the app opens as normal.
+      '/pickiti/display.js': 'http://localhost:3100',
       '/api': {
         target: 'http://localhost:4300',
         changeOrigin: true,

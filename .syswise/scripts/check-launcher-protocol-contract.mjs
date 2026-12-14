@@ -75,6 +75,23 @@ if (localOrigins.length && !src.includes('3100')) {
   fail('launchSource.ts must constrain local launcher_origin to port 3100')
 }
 
+// --- staging: same-origin-only launcher (SS3) ---
+const STAGING = 'https://staging.syswise.lk'
+const sameOriginOnly = schema.query_params?.launcher_origin?.same_origin_only
+if (!Array.isArray(sameOriginOnly) || !sameOriginOnly.includes(STAGING)) {
+  fail('contract launcher_origin.same_origin_only must list', STAGING)
+}
+for (const origin of sameOriginOnly) {
+  if (allow.includes(origin)) fail('same_origin_only origin must not be in the unconditional allowlist', origin)
+  if (new URL(origin).origin !== origin) fail('same_origin_only entries must be bare origins', origin)
+}
+if (!src.includes(`STAGING_LAUNCHER_ORIGIN = '${STAGING}'`)) {
+  fail('launchSource.ts must define STAGING_LAUNCHER_ORIGIN =', STAGING)
+}
+if (!/url\.origin === STAGING_LAUNCHER_ORIGIN && pageOrigin === STAGING_LAUNCHER_ORIGIN/.test(src)) {
+  fail('launchSource.ts must accept staging only when the page origin is exactly staging (full-origin compare)')
+}
+
 // --- storage keys ---
 const keys = schema.storage_keys?.taskwise
 if (!keys?.source || !keys?.origin) {
@@ -141,4 +158,5 @@ console.log('  sources:', sourceEnum.join('|'))
 console.log('  storage:', keys.source, '+', keys.origin)
 console.log('  return:', `pickiti=${returnPaths.pickiti}`, `syswise=${returnPaths.syswise}`)
 console.log('  allowlist hosts:', allow.map((o) => new URL(o).hostname).join(', '))
+console.log('  same-origin only:', sameOriginOnly.join(', '))
 console.log('  consumers:', consumers.length, 'present')

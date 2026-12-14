@@ -4,6 +4,7 @@ import type { AuthUser, ImpersonationSession } from '../types'
 import { authApi } from '../services/apiService'
 import { PageHeader, LoadingBlock } from './ui/Primitives'
 import { Icon } from './ui/Icon'
+import { STAGING_LAUNCHER_ORIGIN } from '../services/launchSource'
 
 interface Props {
   user: AuthUser
@@ -26,7 +27,9 @@ interface AccessTarget {
   companyPrefix?: string | null
 }
 
-const testingUrl = 'https://syswise.lk/taskwise/?legacy=1&testing=1'
+// The live testing company; a page on staging shares staging's own copy instead.
+const testingOrigin = window.location.origin === STAGING_LAUNCHER_ORIGIN ? STAGING_LAUNCHER_ORIGIN : 'https://syswise.lk'
+const testingUrl = `${testingOrigin}/taskwise/?legacy=1&testing=1`
 const testingMessage = `Please test Taskwise using this link:
 ${testingUrl}
 

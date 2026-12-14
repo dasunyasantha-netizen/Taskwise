@@ -25,7 +25,11 @@
         "http://localhost:3100",
         "http://127.0.0.1:3100"
       ],
-      "notes": "Allow-listed origin only; reject path/query and unlisted hosts/ports."
+      "notes": "Allow-listed origin only; reject path/query and unlisted hosts/ports.",
+      "same_origin_only": [
+        "https://staging.syswise.lk"
+      ],
+      "same_origin_only_notes": "Staging (SS3, approved 2026-12-14): accept an origin listed here ONLY when the page's own origin (window.location.origin) is exactly that origin. A page on the live site never accepts it. Compare the full origin: never by wildcard, suffix or 'contains' match (refuse https://staging.syswise.lk.evil.com, https://evil-staging.syswise.lk, http://staging.syswise.lk, and any port variant). Where a consumer falls back to a fixed https://syswise.lk, a staging page falls back to its own origin instead."
     }
   },
   "return_paths": {
