@@ -53,10 +53,21 @@ export async function sendPushToActor(
       where: { actorId, actorType }
     })
     const payload = JSON.stringify({ title, body: message, icon: '/taskwise/icon-192.png' })
-    if (isStaging()) await sendThroughStagingGate(subs, payload, title, message)
+    if (isStaging()) await sendThroughStagingGate(subs, payload, title, message, VAPID_READY ? [] : await positionHolders(actorId, actorType))
     else await Promise.allSettled(subs.map(sub => deliver(sub, payload)))
   } catch { /* silent — push is best-effort */ }
   void sendToPickitiApp(actorId, actorType, title, message)
+}
+
+/**
+ * Staging without VAPID keys: browsers can't subscribe, so there are no subscriptions to
+ * name the person. Ask the gate for the position's SysWise holders instead, so the
+ * message still shows in the outbox. Nothing is ever sent in that mode.
+ */
+async function positionHolders(actorId: string, actorType: string): Promise<number[]> {
+  const contacts = await prisma.migrationRoleContact.findMany({
+    where: { actorId, actorType, syswiseUserId: { not: null } }, select: { syswiseUserId: true } })
+  return contacts.map(c => c.syswiseUserId!)
 }
 
 export type StagingPushOutcome = 'sent' | 'failed' | typeof HELD_STATUS | 'provider_not_configured'
@@ -65,12 +76,13 @@ export type StagingPushOutcome = 'sent' | 'failed' | typeof HELD_STATUS | 'provi
  * Staging only. A position can have several holders, so each subscription is tied to the
  * SysWise account that saved it. The gate is asked once per person; a subscription whose
  * owner is not known is held without asking (the gate can't check who it would reach).
+ * `holders` (only without VAPID keys) are asked too, though they have no subscription.
  * Every outcome counts as handled, so the feature carries on.
  */
 export async function sendThroughStagingGate(
-  subs: Subscription[], payload: string, title: string, message: string
+  subs: Subscription[], payload: string, title: string, message: string, holders: number[] = []
 ): Promise<StagingPushOutcome[]> {
-  const byPerson = new Map<number, Subscription[]>()
+  const byPerson = new Map<number, Subscription[]>(holders.map(id => [id, []]))
   let unknownOwner = 0
   for (const sub of subs) {
     if (typeof sub.syswiseUserId === 'number' && Number.isSafeInteger(sub.syswiseUserId)) {

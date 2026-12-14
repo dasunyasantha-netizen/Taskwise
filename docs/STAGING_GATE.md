@@ -40,8 +40,10 @@ On staging, for each push:
    service key.
 4. A subscription with no known owner (not saved again since this change, or from an old
    password session) is held without asking: the gate can't check who it would reach.
-5. Without VAPID keys the server still starts. The gate is still asked, so the message
-   shows in the outbox, but nothing is sent even on `send`; the result is reported as
+5. Without VAPID keys the server still starts. Browsers can't subscribe then, so the gate
+   is asked once for each SysWise account that holds the position (from
+   `MigrationRoleContact`) as well as each subscription owner. The message shows in the
+   outbox, but nothing is sent even on `send`; the result is reported as
    `provider_not_configured`.
 
 A held push looks like success to TaskWise: the in-app notification is saved as usual and

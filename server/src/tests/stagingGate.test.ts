@@ -72,7 +72,11 @@ async function child(): Promise<void> {
     const { sendPushToActor } = await import('../helpers/push')
     gateReply = async () => json({ id: 9, decision: 'send', reason: 'allowed' })
     await sendPushToActor('actor-solo', 'personnel', TITLE, BODY); await settle()
-    console.log('RESULT:' + JSON.stringify({ gate: gateCalls().length, pushes: pushes.length, reports: reports().map(r => ({ url: r.url, body: r.body })), app: appCalls().length }))
+    const solo = { gate: gateCalls().map(c => c.body.user_id), pushes: pushes.length, reports: reports().map(r => ({ url: r.url, body: r.body })), app: appCalls().length }
+    calls = []; pushes = []
+    await sendPushToActor('actor-nosubs', 'personnel', TITLE, BODY); await settle()
+    const noSubs = { gate: gateCalls().map(c => c.body.user_id).sort(), pushes: pushes.length, reports: reports().length }
+    console.log('RESULT:' + JSON.stringify({ solo, noSubs }))
   }
 }
 
@@ -91,6 +95,12 @@ async function main() {
   await sub('actor-solo', 1, 501)
   await sub('actor-shared', 1, 501); await sub('actor-shared', 2, 501); await sub('actor-shared', 3, 502); await sub('actor-shared', 4, null)
   await sub('actor-legacy', 1, null)
+  await db.$executeRawUnsafe('TRUNCATE TABLE "MigrationRoleContact"')
+  const holder = (actorId: string, holderKey: string, phone: string, syswiseUserId: number | null) => db.migrationRoleContact.create({ data: {
+    actorType: 'personnel', actorId, holderKey, workspaceId: 'ws-fixture', country: 'LK', phoneE164: phone, syswiseUserId, syncStatus: 'LOCAL' } })
+  await holder('actor-solo', '', '+94799000101', 501)
+  await holder('actor-nosubs', '', '+94799000102', 701); await holder('actor-nosubs', 'tester-702', '+94799000103', 702)
+  await holder('actor-nosubs', 'tester-x', '+94799000104', null)
 
   const env = await import('../helpers/pickitiEnv')
   const gate = await import('../helpers/stagingGate')
@@ -224,6 +234,11 @@ async function main() {
     assert.deepEqual(reports().map(r => [r.url, r.body]), [[`${GATE}/api/staging/outbound/50/result/`, { ok: true }]])
     assert.deepEqual([...outcomes].sort(), ['held_on_staging', 'held_on_staging', 'sent'])
   })
+  await test('staging with VAPID keys: a holder without a subscription is not asked (nothing to send, as on production)', async () => {
+    setEnv('staging'); gateReply = async () => json({ id: 53, decision: 'send', reason: 'allowed' }); queries = []
+    await push.sendPushToActor('actor-nosubs', 'personnel', TITLE, BODY); await settle()
+    assert.equal(gateCalls().length, 0); assert.equal(pushes.length, 0); assert.deepEqual(queries, ['PushSubscription.findMany'])
+  })
   await test('staging: a subscription saved without a SysWise account (old password session) is held', async () => {
     setEnv('staging'); gateReply = async () => json({ id: 52, decision: 'send', reason: 'allowed' })
     await push.sendPushToActor('actor-legacy', 'personnel', TITLE, BODY); await settle()
@@ -303,10 +318,13 @@ async function main() {
       env: { ...process.env, STAGING_GATE_TEST_CHILD: 'staging-no-vapid', PICKITI_ENV: 'staging', VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '' } })
     const line = r.stdout.split('\n').find(l => l.startsWith('RESULT:'))
     assert.ok(line, r.stderr)
-    const result = JSON.parse(line!.slice('RESULT:'.length))
-    assert.equal(result.gate, 1); assert.equal(result.pushes, 0); assert.equal(result.app, 1)
-    assert.deepEqual(result.reports, [{ url: `${GATE}/api/staging/outbound/9/result/`,
+    const { solo, noSubs } = JSON.parse(line!.slice('RESULT:'.length))
+    assert.deepEqual(solo.gate, [501], 'once per person: the subscription owner is also the holder')
+    assert.equal(solo.pushes, 0); assert.equal(solo.app, 1)
+    assert.deepEqual(solo.reports, [{ url: `${GATE}/api/staging/outbound/9/result/`,
       body: { ok: false, error: 'provider_not_configured: web push (VAPID keys) is not set up on staging' } }])
+    // No browser can subscribe without keys: the position's SysWise holders are asked so the outbox shows it.
+    assert.deepEqual(noSubs.gate, [701, 702]); assert.equal(noSubs.pushes, 0); assert.equal(noSubs.reports, 2)
   })
   await test('the message text and the service key are never written to the log', () => {
     assert.ok(logged.length > 0)
