@@ -1072,6 +1072,9 @@ model PushSubscription {
   endpoint    String   @unique
   p256dh      String
   auth        String
+  // The SysWise account that saved it (several people can hold one position). Read
+  // only on staging, where the staging gate must know whose browser it is.
+  syswiseUserId Int?
   createdAt   DateTime @default(now())
 
   @@index([actorId, actorType])

@@ -17,14 +17,16 @@ export async function getVapidKey(_req: Request, res: Response): Promise<void> {
 export async function savePushSubscription(req: Request, res: Response): Promise<void> {
   try {
     const { actorId, actorType, workspaceId, impersonationSessionId } = req.user!
+    // Who saved it: the staging gate needs the person, not only the position.
+    const syswiseUserId = req.user!.syswiseUserId ?? null
     // Support access must not route the viewed user's notifications to the admin's device.
     if (impersonationSessionId) { res.status(403).json({ error: 'Push notifications cannot be enabled during support access.' }); return }
     const { endpoint, keys } = req.body
     if (!endpoint || !keys?.p256dh || !keys?.auth) { res.status(400).json({ error: 'Invalid subscription' }); return }
     await prisma.pushSubscription.upsert({
       where: { endpoint },
-      update: { actorId, actorType, workspaceId, p256dh: keys.p256dh, auth: keys.auth },
-      create: { actorId, actorType, workspaceId, endpoint, p256dh: keys.p256dh, auth: keys.auth },
+      update: { actorId, actorType, workspaceId, p256dh: keys.p256dh, auth: keys.auth, syswiseUserId },
+      create: { actorId, actorType, workspaceId, endpoint, p256dh: keys.p256dh, auth: keys.auth, syswiseUserId },
     })
     res.json({ success: true })
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }) }

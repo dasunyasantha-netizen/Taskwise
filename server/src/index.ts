@@ -4,6 +4,16 @@ import dotenv from 'dotenv'
 
 dotenv.config()
 
+// Refuse to start on an unknown PICKITI_ENV, or a staging host while PICKITI_ENV is not
+// staging (docs/STAGING_GATE.md). Runs before the routes load.
+import { assertSafeEnvironment } from './helpers/pickitiEnv'
+const CORS_ORIGINS = [
+  'http://localhost:3500',
+  'http://localhost:3100',
+  'https://syswise.lk',
+]
+assertSafeEnvironment(process.env, { CORS_ORIGINS })
+
 import authRoutes        from './routes/authRoutes'
 import workspaceRoutes   from './routes/workspaceRoutes'
 import projectRoutes     from './routes/projectRoutes'
@@ -28,11 +38,7 @@ const app  = express()
 const PORT = process.env.PORT || 4300
 
 app.use(cors({
-  origin: [
-    'http://localhost:3500',
-    'http://localhost:3100',
-    'https://syswise.lk',
-  ],
+  origin: CORS_ORIGINS,
   credentials: true,
 }))
 
