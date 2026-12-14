@@ -101,6 +101,9 @@ async function main() {
   await holder('actor-solo', '', '+94799000101', 501)
   await holder('actor-nosubs', '', '+94799000102', 701); await holder('actor-nosubs', 'tester-702', '+94799000103', 702)
   await holder('actor-nosubs', 'tester-x', '+94799000104', null)
+  // TW1: a push goes only to browsers saved by a current holder, so these people hold their positions.
+  await holder('actor-shared', '', '+94799000105', 501); await holder('actor-shared', 'holder-502', '+94799000106', 502)
+  await holder('actor-expiring', '', '+94799000107', 501)
 
   const env = await import('../helpers/pickitiEnv')
   const gate = await import('../helpers/stagingGate')
@@ -168,17 +171,17 @@ async function main() {
 
   // ── Production and local: exactly as before ────────────────────────────────
   for (const value of [undefined, 'production', 'local']) {
-    await test(`PICKITI_ENV=${value ?? '(unset)'}: every subscription gets the push, the gate is never asked, one database read`, async () => {
+    await test(`PICKITI_ENV=${value ?? '(unset)'}: every current holder's subscription gets the push, the gate is never asked, two database reads`, async () => {
       setEnv(value); queries = []
       await push.sendPushToActor('actor-shared', 'personnel', TITLE, BODY); await settle()
       assert.equal(gateCalls().length + reports().length, 0)
-      assert.deepEqual(pushes.map(p => p.endpoint).sort(), [1, 2, 3, 4].map(n => `https://push.example.test/actor-shared/${n}`))
+      assert.deepEqual(pushes.map(p => p.endpoint).sort(), [1, 2, 3].map(n => `https://push.example.test/actor-shared/${n}`))
       assert.deepEqual(JSON.parse(pushes[0].payload), { title: TITLE, body: BODY, icon: '/taskwise/icon-192.png' })
-      assert.deepEqual(queries, ['PushSubscription.findMany'])
+      assert.deepEqual(queries, ['undefined.queryRaw', 'PushSubscription.findMany'])
       assert.equal(appCalls().length, 1, 'the Pickiti app notice still goes to SysWise')
-      // Subscriptions with no known owner (old password sessions) are still served on production.
+      // TW1: subscriptions with no known owner (old password sessions) are no longer served.
       reset(); await push.sendPushToActor('actor-legacy', 'personnel', TITLE, BODY); await settle()
-      assert.equal(pushes.length, 1); assert.equal(gateCalls().length, 0)
+      assert.equal(pushes.length, 0); assert.equal(gateCalls().length, 0)
     })
   }
   await test('production: an expired subscription is removed as before, still without asking the gate', async () => {
@@ -237,7 +240,7 @@ async function main() {
   await test('staging with VAPID keys: a holder without a subscription is not asked (nothing to send, as on production)', async () => {
     setEnv('staging'); gateReply = async () => json({ id: 53, decision: 'send', reason: 'allowed' }); queries = []
     await push.sendPushToActor('actor-nosubs', 'personnel', TITLE, BODY); await settle()
-    assert.equal(gateCalls().length, 0); assert.equal(pushes.length, 0); assert.deepEqual(queries, ['PushSubscription.findMany'])
+    assert.equal(gateCalls().length, 0); assert.equal(pushes.length, 0); assert.deepEqual(queries, ['undefined.queryRaw', 'PushSubscription.findMany'])
   })
   await test('staging: a subscription saved without a SysWise account (old password session) is held', async () => {
     setEnv('staging'); gateReply = async () => json({ id: 52, decision: 'send', reason: 'allowed' })

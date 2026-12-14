@@ -2,9 +2,12 @@ import webpush from 'web-push'
 import prisma from '../prisma'
 import { isStaging } from './pickitiEnv'
 import { askStagingGate, reportStagingResult, HELD_STATUS } from './stagingGate'
+import { currentHolders, savedByHolder } from './pushOwners'
 
 // The only place in TaskWise that sends a browser push (a test fails if another file
 // imports web-push). On staging every push goes through the staging gate first.
+// On every environment a push goes only to browsers saved by a current holder of the
+// position (pushOwners.ts); on staging the gate is then asked about those people.
 
 // Production and local start exactly as before: missing VAPID keys stop the server.
 // Staging may run without a push account: messages still reach the gate's outbox.
@@ -49,25 +52,15 @@ export async function sendPushToActor(
   message: string
 ) {
   try {
-    const subs = await prisma.pushSubscription.findMany({
-      where: { actorId, actorType }
-    })
+    // If the holders can't be read, nothing is sent (the catch below); the action carries on.
+    const { target, holders } = await currentHolders(actorId, actorType)
+    const subs = (await prisma.pushSubscription.findMany({ where: target }))
+      .filter(sub => savedByHolder(sub, holders))
     const payload = JSON.stringify({ title, body: message, icon: '/taskwise/icon-192.png' })
-    if (isStaging()) await sendThroughStagingGate(subs, payload, title, message, VAPID_READY ? [] : await positionHolders(actorId, actorType))
+    if (isStaging()) await sendThroughStagingGate(subs, payload, title, message, VAPID_READY ? [] : holders)
     else await Promise.allSettled(subs.map(sub => deliver(sub, payload)))
   } catch { /* silent — push is best-effort */ }
   void sendToPickitiApp(actorId, actorType, title, message)
-}
-
-/**
- * Staging without VAPID keys: browsers can't subscribe, so there are no subscriptions to
- * name the person. Ask the gate for the position's SysWise holders instead, so the
- * message still shows in the outbox. Nothing is ever sent in that mode.
- */
-async function positionHolders(actorId: string, actorType: string): Promise<number[]> {
-  const contacts = await prisma.migrationRoleContact.findMany({
-    where: { actorId, actorType, syswiseUserId: { not: null } }, select: { syswiseUserId: true } })
-  return contacts.map(c => c.syswiseUserId!)
 }
 
 export type StagingPushOutcome = 'sent' | 'failed' | typeof HELD_STATUS | 'provider_not_configured'
@@ -76,7 +69,9 @@ export type StagingPushOutcome = 'sent' | 'failed' | typeof HELD_STATUS | 'provi
  * Staging only. A position can have several holders, so each subscription is tied to the
  * SysWise account that saved it. The gate is asked once per person; a subscription whose
  * owner is not known is held without asking (the gate can't check who it would reach).
- * `holders` (only without VAPID keys) are asked too, though they have no subscription.
+ * `holders` (only without VAPID keys) are asked too, though they have no subscription:
+ * browsers can't subscribe without a key, so the position's SysWise holders are asked
+ * instead and the message still shows in the outbox. Nothing is ever sent in that mode.
  * Every outcome counts as handled, so the feature carries on.
  */
 export async function sendThroughStagingGate(

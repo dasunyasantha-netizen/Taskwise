@@ -4,6 +4,7 @@ import prisma from '../prisma'
 import { usesFixedRoles, isRoleAlias } from '../helpers/fixedRoles'
 import { randomUUID } from 'node:crypto'
 import { TEST_WORKSPACE } from '../helpers/testSandbox'
+import { dropFormerHolderSubscriptions } from '../helpers/pushOwners'
 
 type RoleContact = { id: string; actorType: string; actorId: string; workspaceId: string; companyId: string | null; country: string; phoneE164: string; email: string | null; assignmentVersion: number; holderKey?: string; holderName?: string | null }
 
@@ -259,6 +260,8 @@ export async function assignMigrationContact(req: Request, res: Response): Promi
           legacyAccessRevokedAt: new Date(), assignmentVersion: { increment: 1 } } : {}),
       },
     })
+    // The former holder (read before the upsert cleared it) stops getting this role's pushes.
+    if (reassigned) await dropFormerHolderSubscriptions(t.targetType, t.targetId, previous?.syswiseUserId)
     await prisma.auditLog.create({ data: {
       workspaceId: t.workspaceId, event: 'ROLE_CONTACT_ASSIGNED', actorType: t.managerType,
       ...(t.managerType === 'director' ? { actorDirectorId: t.managerId } : { actorPersonnelId: t.managerId }),
@@ -311,6 +314,7 @@ export async function removeRoleHolder(req: Request, res: Response): Promise<voi
       where: { actorType_actorId_holderKey: { actorType: t.targetType, actorId: t.targetId, holderKey } } }) : null
     if (!contact) { res.status(404).json({ error: 'Holder not found.' }); return }
     await prisma.migrationRoleContact.delete({ where: { id: contact.id } })
+    await dropFormerHolderSubscriptions(t.targetType, t.targetId, contact.syswiseUserId)
     await prisma.auditLog.create({ data: {
       workspaceId: t.workspaceId, event: 'ROLE_HOLDER_REMOVED', actorType: 'director', actorDirectorId: t.managerId,
       payload: { targetType: t.targetType, targetId: t.targetId, holderKey, holderName: contact.holderName, phoneLast4: contact.phoneE164.slice(-4), ...t.support },

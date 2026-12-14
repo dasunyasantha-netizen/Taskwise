@@ -47,4 +47,7 @@ export function deletionRequestValid(
 
 export async function handleDeletion(syswiseUserId: number, _event: DeletionEvent): Promise<void> {
   await prisma.migrationRoleContact.updateMany({ where: { syswiseUserId }, data: { syswiseUserId: null } })
+  // Their browsers stop getting any position's pushes. Both steps repeat safely, so if this
+  // fails the webhook answers 500 and SysWise retries.
+  await prisma.pushSubscription.deleteMany({ where: { syswiseUserId } })
 }
