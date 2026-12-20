@@ -40,6 +40,7 @@ import CompanyFeaturesPage from './CompanyFeaturesPage'
 import InsuranceManagementPage from './InsuranceManagementPage'
 import YsoPerformancePage from './YsoPerformancePage'
 import LetterManagement from './LetterManagement'
+import ApplicationsPage from './applications/ApplicationsPage'
 import { launcherHomeUrl, type LaunchSource } from '../services/launchSource'
 import { useConfirm } from './ConfirmDialog'
 
@@ -747,6 +748,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
   const { t } = useLanguage()
   const insuranceEnabled = user.features?.includes('insurance_management') === true
   const ysoEnabled = user.features?.includes('four_level_hierarchy') === true
+  const applicationsEnabled = user.features?.includes('recruitment_applications') === true
   // ── Navigation history (view + scroll position) ───────────────────────────
   const [viewHistory, setViewHistory] = useState<Array<{ view: ViewMode; scrollTop: number }>>([])
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
@@ -891,6 +893,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
       { label: 'Tasks',       view: 'tasks',         icon: 'tasks' },
       { label: 'Group Tasks', view: 'group_tasks',   icon: 'group' },
       ...(insuranceEnabled ? [{ label: 'Insurance', view: 'insurance_management' as ViewMode, icon: 'shield' as const }] : []),
+      ...(applicationsEnabled ? [{ label: 'Applications', view: 'applications' as ViewMode, icon: 'clipboard' as const }] : []),
     ] },
     { title: 'Review', items: [
       { label: 'Approval Queue', view: 'approval_queue', icon: 'approve', badge: stats.pending_approval },
@@ -930,6 +933,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
     { label: 'Letters', view: 'letters', icon: 'letter' },
     ...(ysoEnabled ? [{ label: 'YSO Performance', view: 'yso_performance' as ViewMode, icon: 'sprout' as const }] : []),
     ...(insuranceEnabled ? [{ label: 'Insurance', view: 'insurance_management' as ViewMode, icon: 'shield' as const }] : []),
+    ...(applicationsEnabled ? [{ label: 'Applications', view: 'applications' as ViewMode, icon: 'clipboard' as const }] : []),
     { label: 'Tasks',           view: 'tasks',             icon: 'tasks' },
     { label: 'Team Hierarchy',  view: 'hierarchy_manager', icon: 'hierarchy' },
     { label: 'Reports',         view: 'reports',           icon: 'reports' },
@@ -1020,6 +1024,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
                   : currentView === 'user_management' ? (user.roleBasedIdentity ? 'Role Management' : 'User Management')
                   : currentView === 'leaderboard' ? 'Leaderboard'
                   : currentView === 'insurance_management' ? 'Insurance Management'
+                  : currentView === 'applications' ? t('Applications')
                   : currentView === 'letters' ? t('Letters')
                   : currentView === 'yso_performance' ? t('YSO Performance')
                   : currentView === 'company_requests' ? 'Company Requests'
@@ -1197,6 +1202,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
           {currentView === 'insurance_management' && insuranceEnabled && (
             <InsuranceManagementPage />
           )}
+          {currentView === 'applications' && applicationsEnabled && <ApplicationsPage user={user} />}
           {currentView === 'letters' && <LetterManagement user={user} onUserUpdate={onUserUpdate} />}
           {currentView === 'yso_performance' && ysoEnabled && <YsoPerformancePage user={user} onUserUpdate={onUserUpdate} directoryResetKey={ysoDirectoryResetKey} onSelectionChange={setYsoHasSelection} />}
 

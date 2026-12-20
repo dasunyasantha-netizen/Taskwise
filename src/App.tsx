@@ -16,6 +16,8 @@ import { LanguageProvider, viewingLanguage } from './i18n/Language'
 import { Icon } from './components/ui/Icon'
 import { LoadingBlock } from './components/ui/Primitives'
 import TestCompanyBanner, { isTestCompany } from './components/TestCompanyBanner'
+import PublicApplicationPage from './components/applications/PublicApplicationPage'
+import { applyTokenFromPath } from './components/applications/types'
 
 function NoticeBanner({ loggedIn }: { loggedIn: boolean }) {
   const [notices, setNotices] = useState<Notice[]>([])
@@ -64,7 +66,15 @@ const defaultViewFor = (u: AuthUser): ViewMode => u.actorType === 'personnel' &&
 const REAL_TOKEN_KEY = 'taskwise_real_token'
 const REAL_USER_KEY  = 'taskwise_real_user'
 
+// The public application form (/taskwise/apply/<token>) needs no sign-in. It is rendered before
+// any SSO redirect or session logic, so a signed-in Pickiti user keeps their session untouched.
 export default function App() {
+  const applyToken = applyTokenFromPath(window.location.pathname)
+  if (applyToken) return <PublicApplicationPage token={applyToken} />
+  return <SignedInApp />
+}
+
+function SignedInApp() {
   const [ssoCode, setSsoCode] = useState(() => new URLSearchParams(window.location.search).get('launch_code') || '')
   const [launchSource] = useState<LaunchSource>(() => captureLaunchSource())
   const [user, setUser]         = useState<AuthUser | null>(null)

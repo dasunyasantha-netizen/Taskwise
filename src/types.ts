@@ -431,6 +431,7 @@ export type ViewMode =
   | 'company_requests'
   | 'company_features'
   | 'insurance_management'
+  | 'applications'
   | 'letters'
   | 'yso_performance'
   | 'settings'
