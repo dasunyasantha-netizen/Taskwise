@@ -56,7 +56,7 @@ export const publicApi = {
 // ── Owner (signed in) ──
 export interface FormCard { id: string; title: string; createdAt: string; updatedAt: string; templateKey: string | null; counts: Counts; newCount: number }
 export interface FormDetail {
-  id: string; title: string; description: string; closingMessage: string; schema: FormSchema; publicToken: string
+  id: string; title: string; description: string; closingMessage: string; schema: FormSchema; publicToken: string; publicSlug?: string
   templateKey: string | null; createdAt: string; updatedAt: string; createdByName: string | null; counts: Counts; previousViewedAt: string | null
 }
 export interface ResponseRow {

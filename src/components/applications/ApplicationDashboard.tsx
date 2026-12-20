@@ -21,7 +21,7 @@ function ShareBox({ form, onRegenerated }: { form: FormDetail; onRegenerated: (t
   const [copied, setCopied] = useState(false)
   const [showQr, setShowQr] = useState(false)
   const [busy, setBusy] = useState(false)
-  const url = publicFormUrl(form.publicToken)
+  const url = publicFormUrl(form.publicToken, form.publicSlug)
   const copy = () => navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
   const share = async () => {
     try { await navigator.share({ title: form.title, text: form.title, url }) } catch { /* cancelled */ }

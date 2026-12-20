@@ -176,6 +176,14 @@ async function main() {
     assert.ok(![...Array.from(many).join('')].some(c => '01ILO'.includes(c)))
   })
 
+  await test('link carries the company name (decorative), legal suffixes dropped', async () => {
+    assert.equal(rec.companySlug('Sri Lanka Youth Services Private Limited'), 'sri-lanka-youth-services')
+    assert.equal(rec.companySlug('Acme (Pvt) Ltd'), 'acme')
+    assert.equal(rec.companySlug('Silva & Sons PLC'), 'silva-and-sons')
+    assert.equal(rec.companySlug('ශ්‍රී ලංකා'), '')
+    assert.ok(rec.companySlug('A very long company name that goes on and on and on forever Ltd').length <= 40)
+  })
+
   await test('a short code works typed in lower case', async () => {
     const r = await call(null, 'GET', `/public/applications/${formA.publicToken.toLowerCase()}`)
     assert.equal(r.status, 200)

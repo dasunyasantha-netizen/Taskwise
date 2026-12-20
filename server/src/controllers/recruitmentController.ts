@@ -10,7 +10,7 @@ import { FEATURES } from '../helpers/features'
 import { checkPublicThrottle } from '../helpers/publicThrottle'
 import {
   LIMITS, PUBLIC_TOKEN_PATTERN, STATUSES, STATUS_LABEL, SchemaError, Status, FormSchema, FormQuestion,
-  allQuestions, answerText, csvDocument, ipHash, kindOfMime, listColumns, maskDate, maskNic, newPublicToken, newDeadToken, normalisePublicToken,
+  allQuestions, answerText, companySlug, csvDocument, ipHash, kindOfMime, listColumns, maskDate, maskNic, newPublicToken, newDeadToken, normalisePublicToken,
   newReference, newUploadSecret, normaliseNic, safeFileName, sanitizeSchema, sha256, sniffMime, uniqueKeyHash,
   validateAnswers, NIC_PATTERN, Answers,
 } from '../helpers/recruitment'
@@ -391,9 +391,10 @@ export const getForm = handle(async (req, res) => {
     })
   }
   const counts = (await statusCounts([form.id])).get(form.id)
+  const publicSlug = companySlug((await companyName(form.companyId, form.workspaceId)).name)
   res.json({
     id: form.id, title: form.title, description: form.description, closingMessage: form.closingMessage, schema: form.schema,
-    publicToken: form.publicToken, templateKey: form.templateKey, createdAt: form.createdAt, updatedAt: form.updatedAt,
+    publicToken: form.publicToken, publicSlug, templateKey: form.templateKey, createdAt: form.createdAt, updatedAt: form.updatedAt,
     createdByName: form.createdByName, counts, previousViewedAt: view?.lastViewedAt || null,
   })
 })

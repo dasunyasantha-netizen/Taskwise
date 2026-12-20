@@ -216,6 +216,21 @@ export function newPublicToken(): string {
   }
   return code
 }
+/**
+ * Company name part of the public link, so people see who it's from:
+ * "Sri Lanka Youth Services Private Limited" → "sri-lanka-youth-services". Decorative only: the
+ * code alone finds the form, and the page always shows the real company name. '' when the name
+ * has no Latin letters or digits (the link is then just /apply/<code>).
+ */
+export function companySlug(name: string): string {
+  let s = String(name || '').toLowerCase().replace(/&/g, ' and ')
+  s = s.replace(/\(?\s*(private|pvt)\.?\s*\)?\s*(limited|ltd)\.?\s*$/, '')
+    .replace(/\b(limited|ltd|plc|inc|llc|company|co)\.?\s*$/, '')
+  s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  if (s.length > 40) s = s.slice(0, 40).replace(/-[^-]*$/, '') || s.slice(0, 40)
+  return s
+}
+
 /** A never-guessable dead token (used when an application is deleted). */
 export const newDeadToken = () => randomBytes(32).toString('base64url')
 export const PUBLIC_TOKEN_PATTERN = /^(?:[A-Za-z0-9_-]{43}|[2-9A-HJKMNP-Z]{8})$/

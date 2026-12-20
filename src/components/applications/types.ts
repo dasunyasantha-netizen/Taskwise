@@ -77,13 +77,13 @@ export function formatBytes(n: number): string {
 }
 
 /** Path of the public form, relative to the app base (dev '/', live '/taskwise/'). */
-export function publicFormUrl(token: string): string {
+export function publicFormUrl(token: string, slug?: string): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-  return `${window.location.origin}${base}/apply/${token}`
+  return `${window.location.origin}${base}/apply/${slug ? `${slug}/` : ''}${token}`
 }
 
-/** `/apply/<token>` or `/taskwise/apply/<token>` → token. */
+/** `/apply/[company-name/]<token>` (optionally under /taskwise) → token. The name part is decorative. */
 export function applyTokenFromPath(pathname: string): string | null {
-  const m = /^(?:\/taskwise)?\/apply\/([A-Za-z0-9_-]{8,80})\/?$/.exec(pathname)
+  const m = /^(?:\/taskwise)?\/apply\/(?:[A-Za-z0-9-]{1,60}\/)?([A-Za-z0-9_-]{8,80})\/?$/.exec(pathname)
   return m ? m[1] : null
 }
