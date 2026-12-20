@@ -4,6 +4,7 @@ import { authApi } from '../services/apiService'
 import { SEG_ITEM } from '../components/ui/seg'
 import { si } from './sinhala'
 import { ta } from './tamil'
+import { applicationsSi, applicationsTa } from './applications'
 
 export type Language = 'en' | 'si' | 'ta'
 export const LANGUAGES: Array<{ value: Language; label: string; locale: string }> = [
@@ -31,7 +32,7 @@ export function viewingLanguage(user: Pick<AuthUser, 'preferredLanguage' | 'impe
   return toLanguage(user.preferredLanguage)
 }
 
-const catalogs: Record<Exclude<Language, 'en'>, Record<string, string>> = { si, ta }
+const catalogs: Record<Exclude<Language, 'en'>, Record<string, string>> = { si: { ...applicationsSi, ...si }, ta: { ...applicationsTa, ...ta } }
 
 const LanguageContext = createContext<Language>('en')
 export const LanguageProvider = ({ language, children }: { language: Language; children: React.ReactNode }) =>

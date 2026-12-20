@@ -85,7 +85,7 @@ function FileField({ q, value, onChange, upload, invalid }: {
         current = [...current, up]
         onChange(current)
       } catch (e) {
-        setError(e instanceof Error ? e.message : t('Could not upload this file. Please try again.'))
+        setError(e instanceof Error ? t(e.message) : t('Could not upload this file. Please try again.'))
       } finally { setBusy(null) }
     }
     if (input.current) input.current.value = ''
@@ -365,7 +365,7 @@ export default function ApplicationForm({ title, description, companyName, logoS
         <h2 className="mt-4 text-lg font-bold text-tw-text">{preview ? t('Preview: nothing was sent') : t('Application sent')}</h2>
         {reference && <>
           <p className="mt-3 text-sm text-tw-text-secondary">{t('Your reference number')}</p>
-          <p className="mt-1 text-2xl font-bold tracking-wider text-tw-text font-mono break-all">{reference}</p>
+          <p data-reference className="mt-1 text-2xl font-bold tracking-wider text-tw-text font-mono break-all">{reference}</p>
           <button type="button" className="btn-ghost btn-sm mt-2" onClick={() => { navigator.clipboard?.writeText(reference).then(() => setCopied(true)).catch(() => {}) }}>
             <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> {copied ? t('Copied') : t('Copy')}
           </button>

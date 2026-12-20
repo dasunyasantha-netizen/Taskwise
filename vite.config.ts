@@ -44,6 +44,14 @@ export default defineConfig({
       },
     },
   },
+  // `vite preview` of a production build (API base /taskwise-api/api): forward to the local API.
+  // Used by the Applications e2e with the throwaway demo server; other e2e suites mock the API.
+  preview: {
+    proxy: {
+      '/pickiti/display.js': 'http://localhost:3100',
+      '/taskwise-api': { target: 'http://localhost:4300', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/taskwise-api/, '') },
+    },
+  },
   build: {
     outDir: 'dist',
   },

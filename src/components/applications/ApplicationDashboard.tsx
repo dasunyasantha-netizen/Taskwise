@@ -86,7 +86,7 @@ function answerLines(q: FormQuestion, value: unknown, files: ResponseDetail['fil
 function StatusButtons({ current, onPick, busy }: { current?: Status; onPick: (s: Status) => void; busy: boolean }) {
   const { t } = useLanguage()
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))] gap-2">
       {STATUSES.map(s => (
         <button key={s} type="button" disabled={busy || s === current} aria-pressed={s === current} onClick={() => onPick(s)}
           className={`btn-sm rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${s === current ? 'border-tw-primary bg-tw-primary-light/50 text-tw-text' : 'border-tw-border text-tw-text-secondary hover:bg-tw-hover'}`}>
@@ -136,10 +136,10 @@ function DetailPanel({ formId, responseId, onClose, onChanged }: { formId: strin
   }
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={t('Application details')}>
-      <button type="button" aria-label={t('Close')} className="absolute inset-0 bg-[#0b1220]/40 cursor-default" onClick={onClose} />
+      <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 bg-[#0b1220]/40 cursor-default" onClick={onClose} />
       <div ref={panel} tabIndex={-1} className="relative mt-auto md:mt-0 w-full md:w-[34rem] max-h-[92dvh] md:max-h-none md:h-full overflow-y-auto overscroll-contain bg-tw-surface border-t md:border-t-0 md:border-l border-tw-border rounded-t-3xl md:rounded-none shadow-panel outline-none">
-        <div className="sticky top-0 z-10 bg-tw-surface/95 backdrop-blur border-b border-tw-border px-4 py-3 flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-10 bg-tw-surface/95 backdrop-blur border-b border-tw-border px-4 py-3 flex flex-wrap items-center gap-2">
+          <div className="min-w-[8rem] flex-1">
             <p className="font-mono font-bold text-tw-text">{detail?.reference || '…'}</p>
             {detail && <p className="text-xs text-tw-text-secondary">{t('Sent {date}', { date: displayDate(detail.submittedAt, language, true) })}</p>}
           </div>
@@ -328,7 +328,7 @@ export default function ApplicationDashboard({ id, user, onBack, onEdit }: { id:
         </div>
         {filter !== 'ALL' && <p className="mt-2 text-sm text-tw-text-secondary">{t('Showing')}: <span className={STATUS_BADGE[filter]}>{t(STATUS_LABEL[filter])}</span> <button type="button" className="text-tw-primary-text font-semibold ml-2" onClick={() => setFilter('ALL')}>{t('Show all')}</button></p>}
         {selected.length > 0 && (
-          <div className="mt-3 rounded-2xl border border-tw-primary bg-tw-primary-light/30 p-3">
+          <div data-bulk className="mt-3 rounded-2xl border border-tw-primary bg-tw-primary-light/30 p-3">
             <p className="text-sm font-semibold text-tw-text mb-2">{t('{n} selected', { n: selected.length })} · {t('Change status to')}</p>
             <StatusButtons onPick={bulk} busy={busy} />
           </div>

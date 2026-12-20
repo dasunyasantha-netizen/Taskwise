@@ -41,12 +41,13 @@ function Page({ token, language, setLanguage }: { token: string; language: Langu
 
   return (
     <div className="min-h-screen bg-tw-bg">
-      <header className="sticky top-0 z-20 border-b border-tw-border bg-tw-surface/90 backdrop-blur">
+      {/* Not sticky: on a phone with the keyboard open (or at 200% text) every pixel goes to the form. */}
+      <header className="border-b border-tw-border bg-tw-surface/90">
         <div className="mx-auto max-w-2xl px-3 py-2 flex items-center gap-2 flex-wrap">
           <PickitiHomeLink />
+          <ThemeToggle compact />
           <span className="flex-1" />
           <LanguageSwitch value={language} onChange={setLanguage} />
-          <ThemeToggle compact />
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-3 sm:px-4 py-4 md:py-6">
