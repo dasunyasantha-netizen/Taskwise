@@ -10,7 +10,7 @@ import { FEATURES } from '../helpers/features'
 import { checkPublicThrottle } from '../helpers/publicThrottle'
 import {
   LIMITS, PUBLIC_TOKEN_PATTERN, STATUSES, STATUS_LABEL, SchemaError, Status, FormSchema, FormQuestion,
-  allQuestions, answerText, csvDocument, ipHash, kindOfMime, listColumns, maskDate, maskNic, newPublicToken,
+  allQuestions, answerText, csvDocument, ipHash, kindOfMime, listColumns, maskDate, maskNic, newPublicToken, newDeadToken, normalisePublicToken,
   newReference, newUploadSecret, normaliseNic, safeFileName, sanitizeSchema, sha256, sniffMime, uniqueKeyHash,
   validateAnswers, NIC_PATTERN, Answers,
 } from '../helpers/recruitment'
@@ -46,8 +46,9 @@ async function companyName(companyId: string, workspaceId: string): Promise<{ na
 }
 
 /** The live form for a public token, or null (unknown, deleted, feature off, company not ACTIVE). */
-async function liveForm(token: string) {
-  if (!PUBLIC_TOKEN_PATTERN.test(token || '')) return null
+async function liveForm(raw: string) {
+  const token = normalisePublicToken(raw)
+  if (!PUBLIC_TOKEN_PATTERN.test(token)) return null
   const form = await prisma.recruitmentForm.findUnique({ where: { publicToken: token } })
   if (!form || form.deletedAt) return null
   const entitled = await prisma.companyFeature.findFirst({
@@ -55,6 +56,15 @@ async function liveForm(token: string) {
     select: { id: true },
   })
   return entitled ? form : null
+}
+
+/** A short public code not used by any application yet. */
+async function freshPublicToken(): Promise<string> {
+  for (let i = 0; i < 10; i++) {
+    const token = newPublicToken()
+    if (!await prisma.recruitmentForm.findUnique({ where: { publicToken: token }, select: { id: true } })) return token
+  }
+  throw new Error('Could not find a free link code')
 }
 
 /** Pending (never attached) uploads older than 24 h, and forms deleted more than 30 days ago. */
@@ -360,7 +370,7 @@ export const createForm = handle(async (req, res) => {
   const form = await prisma.recruitmentForm.create({
     data: {
       workspaceId: req.user!.workspaceId, companyId: company.id, title, description, closingMessage,
-      schema: schema as unknown as Prisma.InputJsonObject, publicToken: newPublicToken(), templateKey: templateKey || null,
+      schema: schema as unknown as Prisma.InputJsonObject, publicToken: await freshPublicToken(), templateKey: templateKey || null,
       createdByType: req.user!.actorType, createdById: req.user!.actorId, createdByName: await actorLabel(req),
     },
     select: { id: true },
@@ -410,14 +420,14 @@ export const deleteForm = handle(async (req, res) => {
   const typed = String(req.body?.confirmTitle || '').trim().toLowerCase()
   if (typed !== form.title.trim().toLowerCase()) { res.status(400).json({ error: 'Type the application title exactly to delete it' }); return }
   // New token as well, so the old link is dead even before the deletedAt check.
-  await prisma.recruitmentForm.update({ where: { id: form.id }, data: { deletedAt: new Date(), publicToken: newPublicToken() } })
+  await prisma.recruitmentForm.update({ where: { id: form.id }, data: { deletedAt: new Date(), publicToken: newDeadToken() } })
   await audit(req, 'RECRUITMENT_FORM_DELETED', { formId: form.id, title: form.title, purgeAfterDays: LIMITS.purgeDays })
   res.json({ ok: true, purgeAfterDays: LIMITS.purgeDays })
 })
 
 export const regenerateLink = handle(async (req, res) => {
   const form = await ownForm(req, res); if (!form) return
-  const publicToken = newPublicToken()
+  const publicToken = await freshPublicToken()
   await prisma.recruitmentForm.update({ where: { id: form.id }, data: { publicToken } })
   await audit(req, 'RECRUITMENT_LINK_REGENERATED', { formId: form.id })
   res.json({ publicToken })

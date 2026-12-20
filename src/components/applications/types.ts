@@ -84,6 +84,6 @@ export function publicFormUrl(token: string): string {
 
 /** `/apply/<token>` or `/taskwise/apply/<token>` → token. */
 export function applyTokenFromPath(pathname: string): string | null {
-  const m = /^(?:\/taskwise)?\/apply\/([A-Za-z0-9_-]{10,80})\/?$/.exec(pathname)
+  const m = /^(?:\/taskwise)?\/apply\/([A-Za-z0-9_-]{8,80})\/?$/.exec(pathname)
   return m ? m[1] : null
 }

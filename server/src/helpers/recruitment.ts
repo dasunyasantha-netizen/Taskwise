@@ -198,9 +198,30 @@ export function ipHash(ip: string): string {
 }
 export const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
 
-/** 256-bit URL-safe token for the public link. */
-export const newPublicToken = () => randomBytes(32).toString('base64url')
-export const PUBLIC_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
+/**
+ * Short code for the public link (Dasun 2026-12-20: long links look like spam), e.g. K7M2QX9P.
+ * 8 characters from 31 easy-to-read ones (no 0/O, 1/I/L): 31^8 ≈ 8.5e11 codes, unbiased, and
+ * guessing is rate-limited per IP. Links made before the change (43-char base64url) still work.
+ */
+export const SHORT_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+export const SHORT_CODE_LENGTH = 8
+export function newPublicToken(): string {
+  let code = ''
+  while (code.length < SHORT_CODE_LENGTH) {
+    for (const b of randomBytes(16)) {
+      if (b >= 248) continue // 248 = 31 * 8: reject to keep every character equally likely
+      code += SHORT_CODE_ALPHABET[b % 31]
+      if (code.length === SHORT_CODE_LENGTH) break
+    }
+  }
+  return code
+}
+/** A never-guessable dead token (used when an application is deleted). */
+export const newDeadToken = () => randomBytes(32).toString('base64url')
+export const PUBLIC_TOKEN_PATTERN = /^(?:[A-Za-z0-9_-]{43}|[2-9A-HJKMNP-Z]{8})$/
+/** Short codes are case-insensitive when typed; long legacy tokens are exact. */
+export const normalisePublicToken = (token: string) =>
+  /^[A-Za-z0-9]{8}$/.test(token || '') ? token.toUpperCase() : token || ''
 export const newUploadSecret = () => randomBytes(24).toString('base64url')
 
 const REF_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ' // no 0/O, 1/I

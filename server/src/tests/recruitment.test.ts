@@ -161,14 +161,24 @@ async function main() {
   })
 
   // ═══ Public link token ═══
-  await test('public token is 256-bit random, URL-safe and unique', async () => {
-    assert.match(formA.publicToken, /^[A-Za-z0-9_-]{43}$/)
+  // Changed 2026-12-20 at Dasun's request (long links looked like spam): 8-char short codes
+  // replace the 256-bit token for new links; old 43-char links keep working.
+  await test('public link code is 8 easy-to-read characters, random and unique', async () => {
+    assert.match(formA.publicToken, /^[2-9A-HJKMNP-Z]{8}$/)
     const many = new Set(Array.from({ length: 2000 }, () => rec.newPublicToken()))
     assert.equal(many.size, 2000)
-    for (const t of many) assert.match(t, rec.PUBLIC_TOKEN_PATTERN)
-    // Rough randomness check: every base64url character shows up across 2000 tokens.
+    for (const t of many) { assert.match(t, rec.PUBLIC_TOKEN_PATTERN); assert.match(t, /^[2-9A-HJKMNP-Z]{8}$/) }
+    // Rough randomness check: all 31 characters show up across 2000 codes.
     const chars = new Set([...Array.from(many).join('')])
-    assert.equal(chars.size, 64)
+    assert.equal(chars.size, 31)
+    // Old long tokens still match; ambiguous characters never appear.
+    assert.match('a'.repeat(43), rec.PUBLIC_TOKEN_PATTERN)
+    assert.ok(![...Array.from(many).join('')].some(c => '01ILO'.includes(c)))
+  })
+
+  await test('a short code works typed in lower case', async () => {
+    const r = await call(null, 'GET', `/public/applications/${formA.publicToken.toLowerCase()}`)
+    assert.equal(r.status, 200)
   })
   await test('public form: shows company and questions, hides owner-only hints', async () => {
     const r = await call(null, 'GET', `/public/applications/${formA.publicToken}`)
