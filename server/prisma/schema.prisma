@@ -1230,3 +1230,133 @@ model LetterPreview {
   bytes Bytes
   @@id([attachmentId, page])
 }
+
+// ── Applications (recruitment forms with a public link) — docs/recruitment-applications.md ──
+// Only for companies with the 'recruitment_applications' feature. Applicants never sign in
+// and are not team members (they never count towards plan seats).
+
+enum RecruitmentStatus {
+  SUBMITTED // waiting for review
+  NEXT_STAGE // ready for the next stage
+  SELECTED
+  REJECTED
+}
+
+model RecruitmentForm {
+  id             String    @id @default(uuid())
+  workspaceId    String
+  companyId      String
+  title          String
+  description    String    @default("")
+  closingMessage String    @default("")
+  // { sections: [{ id, title, description, questions: [{ id, type, label, ... options: [{ id, label, endMessage? }] }] }] }
+  schema         Json
+  publicToken    String    @unique // 32 random bytes, base64url (256 bits)
+  templateKey    String?
+  createdByType  String // director | personnel
+  createdById    String
+  createdByName  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime? // soft delete: link stops at once; data purged 30 days later
+
+  responses RecruitmentResponse[]
+  files     RecruitmentFile[]
+  views     RecruitmentFormView[]
+
+  @@index([workspaceId, deletedAt])
+  @@index([deletedAt])
+}
+
+// "New since you last looked": one row per manager (actor + named holder) per form.
+model RecruitmentFormView {
+  formId       String
+  form         RecruitmentForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  viewerKey    String // "<actorType>:<actorId>:<holderName or ''>"
+  lastViewedAt DateTime        @default(now())
+
+  @@id([formId, viewerKey])
+}
+
+model RecruitmentResponse {
+  id              String            @id @default(uuid())
+  formId          String
+  form            RecruitmentForm   @relation(fields: [formId], references: [id], onDelete: Cascade)
+  workspaceId     String
+  reference       String            @unique // e.g. APP-7K3Q9X
+  status          RecruitmentStatus @default(SUBMITTED)
+  answers         Json // keyed by question id
+  schemaSnapshot  Json // the form's sections/questions as they were at submit
+  // List columns copied out at submit
+  name            String?
+  phone           String?
+  email           String?
+  listExtra       String? // e.g. "Colombo · Backend developer" (district / primary role)
+  ipHash          String? // HMAC of the IP, never the raw address
+  userAgent       String? // first 160 characters
+  submittedAt     DateTime          @default(now())
+  statusChangedAt DateTime?
+  updatedAt       DateTime          @updatedAt
+
+  events       RecruitmentResponseEvent[]
+  files        RecruitmentFile[]
+  uniqueValues RecruitmentUniqueValue[]
+
+  @@index([formId, status])
+  @@index([formId, submittedAt])
+  @@index([workspaceId])
+}
+
+// One row per "must be unique" answer (e.g. NIC). keyHash = HMAC(formId, questionId, normalised value),
+// so a value can't be matched across forms or companies.
+model RecruitmentUniqueValue {
+  id         String              @id @default(uuid())
+  formId     String
+  questionId String
+  keyHash    String
+  responseId String
+  response   RecruitmentResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, questionId, keyHash])
+  @@index([responseId])
+}
+
+model RecruitmentResponseEvent {
+  id         String               @id @default(uuid())
+  formId     String
+  responseId String?
+  response   RecruitmentResponse? @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  kind       String // STATUS_CHANGED | FILE_VIEWED | FILE_DOWNLOADED | EXPORTED
+  fromStatus RecruitmentStatus?
+  toStatus   RecruitmentStatus?
+  note       String?
+  fileId     String?
+  actorType  String
+  actorId    String
+  actorName  String?
+  at         DateTime             @default(now())
+
+  @@index([responseId, at])
+  @@index([formId, at])
+}
+
+model RecruitmentFile {
+  id               String               @id @default(uuid())
+  formId           String
+  form             RecruitmentForm      @relation(fields: [formId], references: [id], onDelete: Cascade)
+  responseId       String? // null until the submission that uses it is accepted
+  response         RecruitmentResponse? @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  questionId       String
+  originalName     String
+  mime             String // detected from the bytes, not the browser's claim
+  size             Int
+  sha256           String
+  bytes            Bytes
+  uploadSecretHash String // sha256 of the secret only the uploading browser holds
+  ipHash           String?
+  createdAt        DateTime             @default(now())
+
+  @@index([responseId])
+  @@index([formId, responseId])
+  @@index([responseId, createdAt])
+}

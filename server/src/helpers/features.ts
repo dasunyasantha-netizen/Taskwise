@@ -10,6 +10,11 @@ export const FEATURES = {
    * Enabled for Youth Council only.
    */
   FOUR_LEVEL_HIERARCHY: 'four_level_hierarchy',
+  /**
+   * "Applications": recruitment forms the Director/Chairman shares as a public link.
+   * Applicants fill them in without signing in. See docs/recruitment-applications.md.
+   */
+  RECRUITMENT_APPLICATIONS: 'recruitment_applications',
 } as const
 
 export type FeatureKey = (typeof FEATURES)[keyof typeof FEATURES]
@@ -29,6 +34,12 @@ export const FEATURE_CATALOG: ReadonlyArray<{ key: FeatureKey; name: string; des
     name: 'Four-level hierarchy',
     description:
       'Adds a fourth level of job-role departments, splits levels 2 and 3 into Head Office and Provincial, and requires a reporting manager when creating a level 2, 3 or 4 user.',
+  },
+  {
+    key: FEATURES.RECRUITMENT_APPLICATIONS,
+    name: 'Applications (recruitment forms)',
+    description:
+      'The Director/Chairman builds application forms and shares a public link. Anyone can apply without signing in; the company reviews each application and marks it ready for the next stage, selected or rejected.',
   },
 ]
 

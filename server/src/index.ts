@@ -33,6 +33,8 @@ import { retryPendingMigrationContacts } from './controllers/migrationContactCon
 import testSandboxRoutes from './routes/testSandboxRoutes'
 import syswiseRoutes from './routes/syswiseRoutes'
 import { startTestSandboxWorker } from './helpers/testSandbox'
+import recruitmentRoutes, { recruitmentPublicRoutes } from './routes/recruitmentRoutes'
+import { cleanupRecruitment } from './controllers/recruitmentController'
 
 const app  = express()
 const PORT = process.env.PORT || 4300
@@ -43,6 +45,8 @@ app.use(cors({
 }))
 
 app.use('/api/letters', letterRoutes)
+// Applications: public form (no sign-in). Own body limits, so before the global JSON parser.
+app.use('/api/public/applications', recruitmentPublicRoutes)
 
 // YSO certificate scans (up to 10 MB, sent base64) are forwarded to Google Drive
 app.use('/api/yso/submissions', express.json({ limit: '15mb' }))
@@ -65,6 +69,7 @@ app.use('/api/admin',              adminRoutes)
 app.use('/api/yso',                ysoRoutes)
 app.use('/api/test-sandbox', testSandboxRoutes)
 app.use('/api/syswise', syswiseRoutes)
+app.use('/api/applications', recruitmentRoutes)
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -75,6 +80,10 @@ app.listen(PORT, () => {
   console.log(`TaskWise backend running on port ${PORT}`)
   startLetterWorker()
   startTestSandboxWorker()
+  // Applications: drop abandoned uploads (24 h) and purge applications deleted 30+ days ago.
+  const recruitmentCleanup = () => cleanupRecruitment().catch(() => console.error('Recruitment clean-up failed'))
+  recruitmentCleanup()
+  setInterval(recruitmentCleanup, 60 * 60 * 1000).unref()
   if (process.env.SYSWISE_BASE_URL && process.env.SYSWISE_TASKWISE_SERVICE_KEY) {
     retryPendingMigrationContacts().catch(() => {})
     setInterval(() => retryPendingMigrationContacts().catch(() => {}), 5 * 60 * 1000).unref()
