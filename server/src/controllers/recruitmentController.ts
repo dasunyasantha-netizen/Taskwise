@@ -62,10 +62,19 @@ export async function cleanupRecruitment(now = new Date()) {
   const pending = await prisma.recruitmentFile.deleteMany({
     where: { responseId: null, createdAt: { lt: new Date(now.getTime() - LIMITS.pendingHours * 3600_000) } },
   })
-  const purged = await prisma.recruitmentForm.deleteMany({
-    where: { deletedAt: { lt: new Date(now.getTime() - LIMITS.purgeDays * 86400_000) } },
+  const expired = await prisma.recruitmentForm.findMany({
+    where: { deletedAt: { lt: new Date(now.getTime() - LIMITS.purgeDays * 86400_000) } }, select: { id: true },
   })
-  return { pendingFiles: pending.count, purgedForms: purged.count }
+  let purgedForms = 0
+  for (const { id } of expired) {
+    // Responses, files, unique keys and their events cascade; form-level events (exports) are removed here.
+    await prisma.$transaction([
+      prisma.recruitmentResponseEvent.deleteMany({ where: { formId: id } }),
+      prisma.recruitmentForm.deleteMany({ where: { id } }),
+    ])
+    purgedForms++
+  }
+  return { pendingFiles: pending.count, purgedForms }
 }
 
 /** What the applicant's browser needs: no list roles or other owner-only hints. */
