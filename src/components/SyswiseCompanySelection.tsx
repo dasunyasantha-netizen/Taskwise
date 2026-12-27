@@ -18,6 +18,8 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
   const [name, setName] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [showStart, setShowStart] = useState(false)
+  // The company card that is open ('' = all closed); a person's only company starts open.
+  const [openCompany, setOpenCompany] = useState<string | null>(null)
   const clearSwitch = () => {
     const url = new URL(window.location.href)
     if (url.searchParams.has('switch')) { url.searchParams.delete('switch'); window.history.replaceState({}, '', url.pathname + url.search + url.hash) }
@@ -64,19 +66,40 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
         : noRoles ? `No company has given ${identity!.phone || 'your number'} a role yet. Ask your Director to add this number, or start your own company.`
         : 'Select the company and role you want to open in Taskwise.'}</p>
       {!showChoice && !error && <p role="status" className="text-sm text-tw-text-secondary">Connecting your account…</p>}
-      {showChoice && companies.map(([id, companyName]) => {
-        const plan = identity!.roles.find(r => r.companyId === id)?.plan
-        return <div key={id} className="mb-5">
-          <h2 className="font-semibold text-tw-text mb-2 flex items-center gap-2">{companyName}
-            {plan === 'trial' && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Free trial</span>}
-            {plan === 'free' && <span className="rounded-full bg-tw-hover px-2 py-0.5 text-[11px] font-medium text-tw-text-secondary">Free plan</span>}
-          </h2>
-          {identity!.roles.filter(r => r.companyId === id).map(role => <button key={role.contactId} disabled={busy}
-            onClick={() => void choose(role.contactId)} className="w-full flex items-center justify-between p-4 mb-2 rounded-xl border border-tw-border bg-tw-surface text-left hover:border-tw-primary/50 hover:bg-tw-hover transition-colors disabled:opacity-50">
-            <span>{role.roleName}</span><span aria-hidden="true" className="text-tw-text-muted"><Icon name="arrowRight" className="w-4 h-4" /></span>
-          </button>)}
-        </div>
-      })}
+      {showChoice && companies.length > 0 && <ul className="mb-5 space-y-3">{companies.map(([id, companyName], index) => {
+        const roles = identity!.roles.filter(r => r.companyId === id)
+        const plan = roles[0].plan
+        const several = roles.length > 1
+        const open = several && (openCompany ?? (companies.length === 1 ? id : '')) === id
+        const listId = `company-roles-${index}`
+        return <li key={id} className="rounded-xl border border-tw-border bg-tw-surface overflow-hidden">
+          {/* One role: the card opens it. Several: the card unfolds to the roles. */}
+          <button type="button" disabled={busy} aria-expanded={several ? open : undefined} aria-controls={open ? listId : undefined}
+            onClick={() => several ? setOpenCompany(open ? '' : id) : void choose(roles[0].contactId)}
+            className="w-full flex items-center justify-between gap-3 p-4 text-left hover:bg-tw-hover transition-colors disabled:opacity-50">
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-2 font-semibold text-tw-text">
+                <span className="min-w-0 break-words">{companyName}</span>
+                {plan === 'trial' && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">Free trial</span>}
+                {plan === 'free' && <span className="rounded-full bg-tw-hover px-2 py-0.5 text-[11px] font-medium text-tw-text-secondary">Free plan</span>}
+              </span>
+              <span className="mt-0.5 block break-words text-sm text-tw-text-secondary">{several ? `${roles.length} roles` : roles[0].roleName}</span>
+            </span>
+            <span aria-hidden="true" className="flex-none text-tw-text-muted">
+              <Icon name={several ? 'chevronDown' : 'arrowRight'} className={`w-5 h-5 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+            </span>
+          </button>
+          {open && <ul id={listId} aria-label={`Roles in ${companyName}`} className="border-t border-tw-border divide-y divide-tw-border">
+            {roles.map(role => <li key={role.contactId}>
+              <button type="button" disabled={busy} onClick={() => void choose(role.contactId)}
+                className="w-full min-h-[48px] flex items-center justify-between gap-3 py-3 pl-6 pr-4 text-left text-tw-text hover:bg-tw-hover transition-colors disabled:opacity-50">
+                <span className="min-w-0 break-words">{role.roleName}</span>
+                <span aria-hidden="true" className="flex-none text-tw-text-muted"><Icon name="arrowRight" className="w-4 h-4" /></span>
+              </button>
+            </li>)}
+          </ul>}
+        </li>
+      })}</ul>}
       {showChoice && identity!.canStartCompany && (!showStart && !noRoles
         ? <button type="button" onClick={() => setShowStart(true)} className="w-full flex items-center gap-2 p-4 mb-5 rounded-xl border border-dashed border-tw-primary/50 text-left text-tw-primary font-semibold hover:bg-tw-hover">
             <Icon name="plus" className="w-4 h-4" /> Start your own company
