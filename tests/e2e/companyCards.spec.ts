@@ -70,6 +70,26 @@ test('an only role still opens by itself, and stays a choice when switching', as
   expect(again).toEqual([])
 })
 
+// A card on the Pickiti Business page opens TaskWise with ?company=<id> (handbook STD-33).
+test('the company tapped on the Business page opens: straight in with one role, unfolded with several', async ({ page }) => {
+  const one = await chooser(page, [...WORKS, TILES], '&company=tiles')
+  await expect.poll(() => one).toEqual(['t1'])
+
+  const several = await chooser(page, [TILES, ...WORKS], '&company=works')
+  await expect(page.getByRole('list', { name: 'Roles in Sample Test Works' }).getByRole('button')).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /Sample Test Works|Lanka Tiles/ }).first()).toContainText('Sample Test Works')
+  expect(several).toEqual([])
+
+  // Not theirs, or "Switch company": the normal list, nothing opens by itself.
+  const other = await chooser(page, [...WORKS, TILES], '&company=someone-elses')
+  await expect(page.getByRole('button', { name: /Lanka Tiles/ })).toBeVisible()
+  await expect(page.getByRole('list', { name: /^Roles in/ })).toHaveCount(0)
+  expect(other).toEqual([])
+  const switching = await chooser(page, [...WORKS, TILES], '&switch=1&company=tiles')
+  await expect(page.getByRole('button', { name: /Lanka Tiles/ })).toBeVisible()
+  expect(switching).toEqual([])
+})
+
 for (const width of [320, 390, 1280]) test(`fits at ${width}, light and dark, with a long name`, async ({ page }, info) => {
   await page.setViewportSize({ width, height: 844 })
   for (const colorScheme of ['light', 'dark'] as const) {

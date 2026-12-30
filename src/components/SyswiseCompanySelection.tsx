@@ -12,6 +12,8 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
   const started = useRef(false)
   // "Switch company" comes back here with switch=1: always show the list, never reopen the only role.
   const [switching] = useState(() => new URLSearchParams(window.location.search).get('switch') === '1')
+  // A company tapped on the Pickiti Business page: open it, not the whole list.
+  const [wanted] = useState(() => new URLSearchParams(window.location.search).get('company') || '')
   const [identity, setIdentity] = useState<Available | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,7 +24,9 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
   const [openCompany, setOpenCompany] = useState<string | null>(null)
   const clearSwitch = () => {
     const url = new URL(window.location.href)
-    if (url.searchParams.has('switch')) { url.searchParams.delete('switch'); window.history.replaceState({}, '', url.pathname + url.search + url.hash) }
+    if (!url.searchParams.has('switch') && !url.searchParams.has('company')) return
+    url.searchParams.delete('switch'); url.searchParams.delete('company')
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash)
   }
   const openRole = async (available: Available, id: string) => {
     setBusy(true); setError('')
@@ -37,7 +41,12 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
     started.current = true
     authApi.exchangeSyswise(code).then(async available => {
       setIdentity(available)
-      if (available.roles.length === 1 && !switching) await openRole(available, available.roles[0].contactId)
+      if (switching) return
+      if (available.roles.length === 1) { await openRole(available, available.roles[0].contactId); return }
+      // One role there: straight in. Several: that company starts unfolded.
+      const there = available.roles.filter(role => wanted && role.companyId === wanted)
+      if (there.length === 1) await openRole(available, there[0].contactId)
+      else if (there.length) setOpenCompany(wanted)
     }).catch(e => setError(e.message))
   }, [code])
   const choose = async (id: string) => {
@@ -56,6 +65,7 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
   }
   const showChoice = Boolean(identity && (identity.roles.length !== 1 || switching))
   const companies = [...new Map((identity?.roles || []).map(role => [role.companyId, role.companyName])).entries()]
+    .sort(([a], [b]) => Number(b === wanted) - Number(a === wanted))
   const noRoles = identity && identity.roles.length === 0
   // While connecting (or opening the only role) the Pickiti opening screen stays over this.
   return <main data-pk-hold={!showChoice && !error ? '' : undefined} className="min-h-screen bg-tw-bg flex items-center justify-center p-5">
