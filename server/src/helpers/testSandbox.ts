@@ -6,6 +6,7 @@ import { localDate, addDays, entryKey, projectScores, RULE_VERSION } from './yso
 
 export const TEST_WORKSPACE = 'taskwise-company-testing-v1'
 const COMPANY = 'taskwise-test-company-v1'
+export const TEST_COMPANY_ID = COMPANY
 export const TEST_ACCOUNTS = [
   ['TESTDIRECTOR', 'Director', 1, null, null],
   ['TESTDD', 'Deputy Director', 2, 'HEAD_OFFICE', 'TESTDIRECTOR'],

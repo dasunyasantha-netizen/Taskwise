@@ -1,3 +1,4 @@
+import { accountsCompanyId } from '../helpers/accountsFeed'
 import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
@@ -316,7 +317,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
             select: { companyName: true, companyLogo: true }
           })
         : null
-      res.json({ actorId, actorType, workspaceId, ...director, companyPrefix: director?.company?.prefix, companyName: workspace?.companyName, companyLogo: workspace?.companyLogo, features, ...identityContact, companyPlan: await planSummary(director?.companyId) })
+      res.json({ actorId, actorType, workspaceId, ...director, companyPrefix: director?.company?.prefix, companyName: workspace?.companyName, companyLogo: workspace?.companyLogo, features, ...identityContact, companyPlan: await planSummary(director?.companyId), accountsCompanyId: await accountsCompanyId(director, req.user!.holderKey) })
     } else {
       const personnel = await prisma.personnel.findUnique({
         where: { id: actorId },

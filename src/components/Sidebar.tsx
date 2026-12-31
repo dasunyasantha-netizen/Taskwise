@@ -3,7 +3,7 @@ import type { AuthUser, ViewMode } from '../types'
 import { useLanguage } from '../i18n/Language'
 import { Icon, type IconName } from './ui/Icon'
 import PlanNote from './PlanNote'
-import { switchCompanyUrl } from '../services/launchSource'
+import { accountsUrl, switchCompanyUrl } from '../services/launchSource'
 
 export type SidebarIcon = IconName
 
@@ -117,6 +117,14 @@ export default function Sidebar({ user, roleLabel, sections, activeView, onSelec
             </div>
           </div>
         ))}
+
+        {user.accountsCompanyId && !user.impersonation && (
+          <a href={accountsUrl(user.accountsCompanyId)} title={collapsed ? t('Accounts') : undefined} aria-label={t('Accounts')} data-testid="open-accounts"
+            className={`mt-3 w-full flex items-center rounded-xl text-sm transition-all border border-transparent text-tw-text-secondary hover:text-tw-text hover:bg-tw-hover ${collapsed ? 'justify-center h-10' : 'gap-3 px-3 py-2'}`}>
+            <Icon name="scale" />
+            {!collapsed && <span className="flex-1 text-left truncate font-medium">{t('Accounts')}</span>}
+          </a>
+        )}
 
         {/* ── Highlight card ──────────────────────────────────────────────── */}
         {highlight && !collapsed && (

@@ -87,6 +87,22 @@ async function main() {
     await db.company.update({ where: { id: company.id }, data: { subscribed: true } })
     assert.equal((await authorize(token, 'POST', '/api/tasks')).allowed, true)
   })
+  await test('Accountants reads the owner, and only the owner gets the Accounts button', async () => {
+    const { accountsKeyMatches, accountsCompanyId, feedCompanies } = await import('../helpers/accountsFeed')
+    const company = await db.company.findFirstOrThrow(); const chair = await db.director.findFirstOrThrow({ where: { companyId: company.id } })
+    delete process.env.ACCOUNTS_FEED_KEY
+    assert.equal(accountsKeyMatches(''), false); assert.equal(await accountsCompanyId(chair), undefined)
+    process.env.ACCOUNTS_FEED_KEY = 'feed-key-only-for-tests'
+    assert.equal(accountsKeyMatches('wrong'), false); assert.equal(accountsKeyMatches('feed-key-only-for-tests'), true)
+    const listed = (await feedCompanies()).find(c => c.id === company.id)!
+    assert.deepEqual(listed.owners, [{ phone: PHONE, userId: 77 }]); assert.equal(listed.name, 'Asha Builders')
+    assert.equal(await accountsCompanyId(chair), company.id)
+    assert.equal(await accountsCompanyId(chair, 'secretary-1'), undefined)
+    assert.equal(await accountsCompanyId({ ...chair, isChairman: false, isCompanyAdmin: false }), undefined)
+    process.env.TASKWISE_CLOSED_TEST_PREFIX = company.prefix
+    assert.equal((await feedCompanies()).length, 0); assert.equal(await accountsCompanyId(chair), undefined)
+    delete process.env.TASKWISE_CLOSED_TEST_PREFIX; delete process.env.ACCOUNTS_FEED_KEY
+  })
   await test('a Play closed-test tester gets every role in the test company, and loses them off the list', async () => {
     process.env.TASKWISE_CLOSED_TEST_PREFIX = 'AB'
     let tester = true

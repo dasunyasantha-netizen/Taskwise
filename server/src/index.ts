@@ -32,6 +32,7 @@ import ysoRoutes              from './routes/ysoRoutes'
 import { retryPendingMigrationContacts } from './controllers/migrationContactController'
 import testSandboxRoutes from './routes/testSandboxRoutes'
 import syswiseRoutes from './routes/syswiseRoutes'
+import accountsFeedRoutes from './routes/accountsFeedRoutes'
 import { startTestSandboxWorker } from './helpers/testSandbox'
 import recruitmentRoutes, { recruitmentPublicRoutes } from './routes/recruitmentRoutes'
 import { cleanupRecruitment } from './controllers/recruitmentController'
@@ -69,6 +70,7 @@ app.use('/api/admin',              adminRoutes)
 app.use('/api/yso',                ysoRoutes)
 app.use('/api/test-sandbox', testSandboxRoutes)
 app.use('/api/syswise', syswiseRoutes)
+app.use('/api/accounts-feed', accountsFeedRoutes) // the Accountants app (own key)
 app.use('/api/applications', recruitmentRoutes)
 
 // Health check

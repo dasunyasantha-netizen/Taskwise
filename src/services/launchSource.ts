@@ -105,6 +105,11 @@ export function switchCompanyUrl(source: LaunchSource = currentLaunchSource()): 
   return `${origin}/sso/taskwise?source=${source}&switch=1`
 }
 
+/** This company in the Accountants app. */
+export function accountsUrl(companyId: string): string {
+  return `${new URL(switchCompanyUrl()).origin}/sso/accountants?open_app=taskwise&open_company=${encodeURIComponent(companyId)}`
+}
+
 /** The shared identity site also owns logout, so separate local app origins can clear its session. */
 export function sharedIdentityUrl(action: 'login' | 'logout', source: LaunchSource = currentLaunchSource()): string {
   const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)

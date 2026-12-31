@@ -7,6 +7,7 @@ import { checkPublicThrottle } from '../helpers/publicThrottle'
 import { fixedRoleMetadata, isRoleAlias } from '../helpers/fixedRoles'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
+import { accountsCompanyId } from '../helpers/accountsFeed'
 import { companyPlan, FREE_SEATS, planSummary, TRIAL_DAYS } from '../helpers/plans'
 import { makeLoginId, normalizeSriLankanPhone } from '../helpers/phone'
 import { suggestAvailablePrefix } from '../helpers/prefix'
@@ -152,6 +153,7 @@ async function signIn(req: Request, res: Response, a: Assignment, syswiseUserId:
     companyName: actor.company?.displayName || actor.company?.legalName || workspace.companyName || workspace.name,
     companyLogo: workspace.companyLogo, loginId: actor.loginId || actor.phone, mustChangePassword: false,
     companyPlan: await planSummary(actor.companyId),
+    accountsCompanyId: await accountsCompanyId('isChairman' in actor ? actor : null, role.contact.holderKey),
     ...(!personnel && 'isChairman' in actor ? { isChairman: actor.isChairman, isSyswiseAdmin: actor.isSyswiseAdmin, isCompanyAdmin: actor.isCompanyAdmin } : {}),
     ...(personnel ? { layerNumber: personnel.department.layer.number, departmentId: personnel.departmentId, isLetterAssigner: personnel.isLetterAssigner, ysoRole: ysoRole(personnel.department) } : {}), features } })
 }

@@ -20,6 +20,8 @@ export interface CompanyPlan {
 
 export interface AuthUser {
   companyPlan?: CompanyPlan | null
+  /** The owner's company in the Accountants app, when TaskWise is linked to it. */
+  accountsCompanyId?: string
   roleBasedIdentity?: boolean
   isLetterAssigner?: boolean
   roleId?: string
