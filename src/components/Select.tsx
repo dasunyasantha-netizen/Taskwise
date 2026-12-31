@@ -1,3 +1,4 @@
+import { useBackLayer } from '../lib/useBackLayer'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/Language'
@@ -51,6 +52,7 @@ export default function Select({ value, onChange, options, placeholder = 'Select
     return () => document.removeEventListener('mousedown', handler)
   }, [open, close])
 
+  useBackLayer(open, close)
   useEffect(() => { if (open) searchRef.current?.focus() }, [open])
 
   const handleOpen = () => {

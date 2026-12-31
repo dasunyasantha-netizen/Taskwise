@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { Layer, Task, Project, Personnel } from '../types'
@@ -823,6 +824,7 @@ export default function FilterBar({ filters, layers, personnel, mode, availableO
       {/* Mobile: bottom sheet */}
       {expanded && createPortal(
         <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          <BackLayer onBack={() => setExpanded(false)} />
           <div className="absolute inset-0 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => setExpanded(false)} />
           <div className="relative bg-tw-surface rounded-t-3xl shadow-panel border-t border-tw-border animate-slide-up max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between px-4 py-3 border-b border-tw-border flex-shrink-0">

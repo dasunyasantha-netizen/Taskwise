@@ -1,3 +1,5 @@
+import { useBackLayer } from '../lib/useBackLayer'
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   letters,
@@ -223,6 +225,7 @@ function Dialog({
   }, [])
   return (
     <div className="fixed inset-0 z-[100] p-3 flex items-center justify-center bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div
         ref={ref}
         tabIndex={-1}
@@ -840,6 +843,7 @@ export default function LetterManagement({ user, onUserUpdate }: { user: AuthUse
     setThread(null)
     setSelected(id)
   }
+  useBackLayer(Boolean(selected), () => open('')) // the phone's Back button: thread, then the register
   const saved = async (id: string) => {
     setSelected(id)
     await refresh(id)

@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef } from 'react'
 import type { Personnel, Layer } from '../types'
 import { Icon } from './ui/Icon'
@@ -49,6 +50,7 @@ export default function PersonPickerModal({ personnel, layers, title = 'Select P
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <BackLayer onBack={onClose} />
       <div className="modal-panel w-full max-w-md flex flex-col" style={{ maxHeight: '80vh' }}>
 
         {/* Header */}

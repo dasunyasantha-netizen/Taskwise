@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef } from 'react'
 import TestingNowBanner from './TestingNowBanner'
 import type { AuthUser, ViewMode, Task, Project, Personnel, TaskProgressLog } from '../types'
@@ -167,6 +169,7 @@ function ExpandedRow({ task, colSpan, actorId, departmentId, onOpen, onSubtaskCl
     <>
     {confirmNote !== '' && (
       <div className="fixed inset-0 flex items-center justify-center z-50 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => setConfirmNote('')}>
+        <BackLayer onBack={() => setConfirmNote('')} />
         <div className="modal-panel w-full max-w-sm mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
           <div className="px-5 py-4 border-b border-tw-border">
             <h3 className="font-semibold text-tw-text">Post Progress Update?</h3>
@@ -371,6 +374,7 @@ function ExpandedRow({ task, colSpan, actorId, departmentId, onOpen, onSubtaskCl
           {/* ── Return reason modal ── */}
           {showReturn && (
             <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={e => e.stopPropagation()}>
+              <OverlayBack onBack={() => { setShowReturn(false); setReturnReason('') }} />
               <div className="modal-panel w-full max-w-sm">
                 <div className="px-5 py-4 border-b border-tw-border">
                   <h3 className="font-semibold text-tw-text">Return Task</h3>
@@ -453,6 +457,7 @@ function PersonnelApprovalRow({ task, onRefresh, onOpen }: { task: Task; onRefre
       </tr>
       {showReject && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowReject(false); setRejectReason('') }} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Reject / Send Back</h3>
@@ -591,6 +596,7 @@ function MobileExpandedCard({ task, actorId, departmentId, onOpen, onSubtaskClic
         )}
         {confirmNote !== '' && (
           <div className="fixed inset-0 flex items-center justify-center z-50 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => setConfirmNote('')}>
+            <BackLayer onBack={() => setConfirmNote('')} />
             <div className="modal-panel w-full max-w-sm mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
               <div className="px-5 py-4 border-b border-tw-border">
                 <h3 className="font-semibold text-tw-text">Post Progress Update?</h3>
@@ -660,6 +666,7 @@ function MobileExpandedCard({ task, actorId, departmentId, onOpen, onSubtaskClic
       {/* Return modal */}
       {showReturn && (
         <div className="fixed inset-0 flex items-end justify-center z-50 p-0 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={e => e.stopPropagation()}>
+          <OverlayBack onBack={() => { setShowReturn(false); setReturnReason('') }} />
           <div className="bg-tw-surface border-t border-tw-border rounded-t-3xl w-full max-w-lg px-5 py-6 space-y-4 animate-slide-up">
             <div className="w-10 h-1 bg-tw-border-strong rounded-full mx-auto mb-2" />
             <h3 className="font-bold text-tw-text text-lg">Return Task</h3>
@@ -749,6 +756,7 @@ function MobileApprovalCard({ task, onRefresh, onOpen }: { task: Task; onRefresh
 
       {showReject && (
         <div className="fixed inset-0 flex items-end justify-center z-50 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowReject(false); setRejectReason('') }} />
           <div className="bg-tw-surface border-t border-tw-border rounded-t-3xl w-full max-w-lg px-5 py-6 space-y-4 animate-slide-up">
             <div className="w-10 h-1 bg-tw-border-strong rounded-full mx-auto mb-2" />
             <h3 className="font-bold text-tw-text text-lg">Reject Task</h3>
@@ -802,7 +810,8 @@ export default function PersonnelDashboard({ user, currentView, setView, onLogou
       return
     }
     const scrollTop = mainRef.current?.scrollTop ?? 0
-    setViewHistory(h => [...h, { view: currentView, scrollTop }])
+    // The first screen starts afresh: Back from it opens Pickiti, not the pages visited before.
+    setViewHistory(h => v === 'personnel_queue' ? [] : [...h, { view: currentView, scrollTop }])
     setView(v)
   }
   const goBack = () => {
@@ -820,6 +829,11 @@ export default function PersonnelDashboard({ user, currentView, setView, onLogou
       })
     }
   }
+  // The phone's Back button does what the arrow does: one step for each page visited, one for an open person.
+  const phoneBack = <>
+    {viewHistory.map((_, i) => <BackLayer key={i} onBack={goBack} />)}
+    {currentView === 'yso_performance' && ysoHasSelection && <BackLayer onBack={goBack} />}
+  </>
   const canGoBack = (viewHistory.length > 0 && currentView !== 'personnel_queue') || (currentView === 'yso_performance' && ysoHasSelection)
 
   const load = async () => {
@@ -1039,6 +1053,7 @@ export default function PersonnelDashboard({ user, currentView, setView, onLogou
 
   return (
     <div className="min-h-screen bg-tw-bg flex relative overflow-x-clip">
+      {phoneBack}
 
       {/* ── Watermark ───────────────────────────────────────────────────── */}
       {currentView !== 'letters' && <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -1115,6 +1130,7 @@ export default function PersonnelDashboard({ user, currentView, setView, onLogou
             </button>
             {showIOSGuide && (
               <div className="fixed inset-0 z-50 flex items-end justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => setShowIOSGuide(false)}>
+                <BackLayer onBack={() => setShowIOSGuide(false)} />
                 <div className="modal-panel w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
                   <h3 className="font-semibold text-tw-text mb-3 text-center">Install TaskWise</h3>
                   <div className="space-y-3 text-sm text-tw-text-secondary">

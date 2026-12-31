@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import ReactDOM from 'react-dom'
 import type { Personnel, Layer, Task } from '../types'
@@ -141,6 +143,7 @@ function MemberHistoryModal({
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-lg max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border flex-shrink-0">
           <div>
@@ -562,6 +565,7 @@ function GroupCard({
       {/* Kebab menu — portalled to escape overflow:hidden */}
       {menuOpen && ReactDOM.createPortal(
         <>
+          <BackLayer onBack={() => setMenuOpen(false)} />
           <div className="fixed inset-0 z-[90]" onClick={() => setMenuOpen(false)} />
           <div
             className="fixed z-[91] modal-panel border border-tw-border py-1 w-36"
@@ -640,6 +644,7 @@ function SupervisorPickerModal({
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onCancel} />
       <div className="modal-panel w-full max-w-md max-h-[80vh] flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-tw-border flex-shrink-0">
@@ -722,6 +727,7 @@ function EditGroupModal({ group, onClose, onSaved }: { group: TaskGroup; onClose
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-sm">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border">
           <h3 className="font-bold text-tw-text">Edit Group</h3>
@@ -914,6 +920,7 @@ function AddMemberModal({
   return (
     <>
       <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+        <OverlayBack onBack={onClose} />
         <div className="modal-panel w-full max-w-md max-h-[85vh] flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border flex-shrink-0">
@@ -1141,6 +1148,7 @@ function AssignTaskModal({
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-lg max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border flex-shrink-0">
           <div>
@@ -1325,6 +1333,7 @@ function CreateGroupModal({ onClose, onCreate }: { onClose: () => void; onCreate
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-sm">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border">
           <h3 className="font-bold text-tw-text">Create Task Group</h3>
@@ -1380,6 +1389,7 @@ function CreateProjectModal({ group, onClose, onCreated }: { group: TaskGroup; o
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-sm">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border">
           <div>

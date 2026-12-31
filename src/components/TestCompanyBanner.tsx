@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useEffect, useState } from 'react'
 import { testSandboxApi, type TestFeedback } from '../services/apiService'
 import type { AuthUser, ViewMode } from '../types'
@@ -53,6 +54,7 @@ export default function TestCompanyBanner({ user, view }: { user: AuthUser; view
       </div>
     </div>
     {panel && <div className="fixed inset-0 z-[10000] bg-black/40 flex items-center justify-center p-3" onClick={() => !busy && setPanel(null)}>
+      <OverlayBack onBack={() => { if (busy) return false; setPanel(null) }} />
       <section role="dialog" aria-modal="true" aria-labelledby="test-panel-title" className="bg-tw-surface text-tw-text border border-tw-border rounded-lg p-5 w-full max-w-xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4"><h2 id="test-panel-title" className="font-semibold text-lg">{panel === 'review' ? 'Company feedback' : panel === 'reset' ? 'Reset test company' : 'Role feedback'}</h2>
           <button className="icon-btn w-8 h-8" aria-label="Close" disabled={busy} onClick={() => setPanel(null)}><Icon name="x" className="w-4 h-4" /></button></div>

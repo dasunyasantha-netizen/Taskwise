@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import type { Project, Task, Layer, Personnel, ProjectCategory } from '../types'
 import { projectApi, projectCategoryApi, taskApi, workspaceApi } from '../services/apiService'
@@ -210,6 +211,7 @@ function CategoryModal({ initial, onSave, onClose }: CategoryModalProps) {
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-md">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border">
           <h3 className="font-semibold text-tw-text">{initial ? 'Edit Category' : 'New Category'}</h3>
@@ -283,6 +285,7 @@ function ProjectModal({ initial, categories, onSave, onClose }: ProjectModalProp
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-md">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border">
           <h3 className="font-semibold text-tw-text">{initial ? 'Edit Project' : 'New Project'}</h3>

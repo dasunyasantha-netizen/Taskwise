@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useState, useEffect } from 'react'
 import type { Task, TaskComment, AuditLog, Layer, Personnel, TaskProgressLog, DeadlineExtension } from '../types'
 import { taskApi, workspaceApi, taskGroupApi } from '../services/apiService'
@@ -355,6 +356,7 @@ export default function TaskDetailPanel({ task, isDirector, actorId, layers, per
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
+      <OverlayBack onBack={onClose} />
       {dialog}
       <div className="absolute inset-0 bg-[#0b1220]/40 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
       <div className="relative w-full max-w-xl bg-tw-surface border-l border-tw-border shadow-panel flex flex-col h-full overflow-hidden animate-slide-in sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-3xl sm:border">
@@ -840,6 +842,7 @@ export default function TaskDetailPanel({ task, isDirector, actorId, layers, per
       {/* Reason Modal (Return / Send Back / Cancel) */}
       {showReasonModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowReasonModal(null); setReason('') }} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">
@@ -877,6 +880,7 @@ export default function TaskDetailPanel({ task, isDirector, actorId, layers, per
       {/* Extend Deadline Modal */}
       {showExtendModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowExtendModal(false); setExtendForm({ newDeadline: '', reason: '', note: '', pointsToDeduct: '' }); setExtendError('') }} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Extend Deadline</h3>
@@ -963,6 +967,7 @@ export default function TaskDetailPanel({ task, isDirector, actorId, layers, per
       {/* Assign Modal */}
       {showAssignModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => setShowAssignModal(false)} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Assign Task</h3>
@@ -1000,6 +1005,7 @@ export default function TaskDetailPanel({ task, isDirector, actorId, layers, per
       {/* Assign Next Task Modal */}
       {showAssignNextModal && (
         <div className="fixed inset-0 flex items-start justify-center z-50 p-4 overflow-y-auto bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => setShowAssignNextModal(false)} />
           <div className="modal-panel w-full max-w-lg my-4">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-bold text-tw-text text-base">Approve &amp; Assign Next Task</h3>
@@ -1126,6 +1132,7 @@ export default function TaskDetailPanel({ task, isDirector, actorId, layers, per
       {/* Subtask Modal */}
       {showSubtaskModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => setShowSubtaskModal(false)} />
           <div className="modal-panel w-full max-w-md">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Create Subtask</h3>

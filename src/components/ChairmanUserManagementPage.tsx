@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useEffect, useMemo, useState } from 'react'
 import { workspaceApi } from '../services/apiService'
 import { levelNeedsManager, officeCategoryLabel } from '../hierarchy'
@@ -221,6 +223,7 @@ export default function ChairmanUserManagementPage() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => !resetting && setSelected(null)}>
+          <OverlayBack onBack={() => { if (resetting) return false; setSelected(null) }} />
           <div className="modal-panel w-full max-w-md p-5" onClick={event => event.stopPropagation()}>
             <span className="icon-tile tile-amber w-12 h-12 rounded-2xl mb-4"><Icon name="key" className="w-6 h-6" /></span>
             <h2 className="text-lg font-bold text-tw-text">Reset {selected.name}’s password?</h2>
@@ -243,6 +246,7 @@ export default function ChairmanUserManagementPage() {
 
       {result && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <BackLayer onBack={() => { setResult(null); setCopied(false) }} />
           <div className="modal-panel w-full max-w-md p-5">
             <span className="icon-tile tile-green w-12 h-12 rounded-2xl mb-4"><Icon name="check" className="w-6 h-6" /></span>
             <h2 className="text-lg font-bold text-tw-text">Password reset complete</h2>

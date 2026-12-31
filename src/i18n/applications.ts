@@ -56,6 +56,7 @@ export const applicationsSi: Record<string, string> = {
   '{n} new': 'නව {n}', 'New': 'නව', 'Created {date}': 'සෑදුවේ {date}',
   'Blank application': 'හිස් අයදුම්පත', 'Start with an empty form': 'හිස් පෝරමයකින් අරඹන්න', 'From template': 'අච්චුවෙන්',
   'Freelancer registration (Sri Lanka)': 'නිදහස් සේවක ලියාපදිංචිය (ශ්‍රී ලංකාව)', '10 sections, ready to share. You can change anything.': 'කොටස් 10ක්, බෙදාගැනීමට සූදානම්. ඕනෑම දෙයක් වෙනස් කළ හැක.',
+  'Leave without saving?': 'සුරකින්නේ නැතිව ඉවත් වෙනවාද?', 'What you typed will be lost.': 'ඔබ ටයිප් කළ දේ නැති වේ.', 'Leave': 'ඉවත් වන්න',
   'Close': 'වසන්න', 'Cancel': 'අවලංගු කරන්න',
   // Owner: dashboard
   'Public link': 'පොදු සබැඳිය', 'Copy link': 'සබැඳිය පිටපත් කරන්න', 'Share': 'බෙදාගන්න', 'QR code': 'QR කේතය', 'Open the form': 'පෝරමය විවෘත කරන්න',
@@ -157,6 +158,7 @@ export const applicationsTa: Record<string, string> = {
   '{n} new': '{n} புதியவை', 'New': 'புதியது', 'Created {date}': 'உருவாக்கியது {date}',
   'Blank application': 'வெற்று விண்ணப்பம்', 'Start with an empty form': 'வெற்றுப் படிவத்துடன் தொடங்கு', 'From template': 'வார்ப்புருவிலிருந்து',
   'Freelancer registration (Sri Lanka)': 'சுயாதீனப் பணியாளர் பதிவு (இலங்கை)', '10 sections, ready to share. You can change anything.': '10 பிரிவுகள், பகிரத் தயார். எதையும் மாற்றலாம்.',
+  'Leave without saving?': 'சேமிக்காமல் வெளியேறவா?', 'What you typed will be lost.': 'நீங்கள் தட்டச்சு செய்தது இழக்கப்படும்.', 'Leave': 'வெளியேறு',
   'Close': 'மூடு', 'Cancel': 'ரத்துசெய்',
   // Owner: dashboard
   'Public link': 'பொது இணைப்பு', 'Copy link': 'இணைப்பை நகலெடு', 'Share': 'பகிர்', 'QR code': 'QR குறியீடு', 'Open the form': 'படிவத்தைத் திற',

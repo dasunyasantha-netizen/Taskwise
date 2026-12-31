@@ -2,6 +2,8 @@
  * Applications (recruitment forms): list of the company's applications, and the way into the
  * builder and each application's dashboard. Director/Chairman only, feature-gated.
  */
+import { useBackLayer } from '../../lib/useBackLayer'
+import { BackLayer } from '../../lib/useBackLayer'
 import { useCallback, useEffect, useState } from 'react'
 import type { AuthUser } from '../../types'
 import { useLanguage, displayDate } from '../../i18n/Language'
@@ -25,6 +27,7 @@ function CreateMenu({ templates, onBlank, onTemplate, busy }: {
         <Icon name="plus" className="w-4 h-4" /> {t('Create application')}
       </button>
       {open && <>
+        <BackLayer onBack={() => setOpen(false)} />
         <button type="button" aria-label={t('Close')} className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
         <div className="absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] card p-2 shadow-panel" role="menu">
           <button type="button" role="menuitem" className="w-full text-left rounded-xl px-3 py-3 hover:bg-tw-hover flex items-start gap-3" onClick={() => { setOpen(false); onBlank() }}>
@@ -114,6 +117,7 @@ export default function ApplicationsPage({ user }: { user: AuthUser }) {
     try { sessionStorage.setItem(ROUTE_KEY, JSON.stringify(r)) } catch { /* ignore */ }
     window.scrollTo({ top: 0 })
   }
+  useBackLayer(route.kind === 'dashboard', () => setRoute({ kind: 'list' })) // the builder has its own, it may have unsaved work
   if (route.kind === 'builder') return (
     <ApplicationBuilder key={route.id || 'new'} id={route.id} companyName={user.companyName || ''}
       onDone={id => setRoute(id ? { kind: 'dashboard', id } : { kind: 'list' })} />

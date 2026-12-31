@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect } from 'react'
 import { notificationApi } from '../services/apiService'
 
@@ -63,6 +64,7 @@ export default function SetupPrompt({ actorId, onDone }: Props) {
   if (step === 'push') {
     return (
       <div className="fixed inset-0 z-[9998] flex items-center justify-center px-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+        <BackLayer onBack={finish} />
         <div className="modal-panel p-7 w-full max-w-sm text-center">
           <div className="w-16 h-16 rounded-2xl icon-tile tile-blue mx-auto mb-4">
             <svg className="w-8 h-8 text-tw-primary" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">

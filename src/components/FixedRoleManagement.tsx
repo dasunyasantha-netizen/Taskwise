@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import { useEffect, useState } from 'react'
 import type { AuthUser, Department } from '../types'
 import { workspaceApi, type FixedRole } from '../services/apiService'
@@ -150,6 +151,7 @@ const STATUS_STYLE: Record<RoleStatus, { label: string; className: string; dot: 
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+    <OverlayBack onBack={onClose} />
     <div role="dialog" aria-modal="true" aria-label={title} className="modal-panel w-full max-w-lg max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-tw-border">
         <h3 className="font-semibold text-tw-text">{title}</h3>

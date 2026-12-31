@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef } from 'react'
 import type { Task, Project, Layer, Personnel } from '../types'
 import { taskApi, workspaceApi } from '../services/apiService'
@@ -79,6 +81,7 @@ function IntermediatePickerModal({
 
   return (
     <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <BackLayer onBack={onCancel} />
       <div className="modal-panel w-full max-w-md flex flex-col" style={{ maxHeight: '80vh' }}>
         <div className="px-5 py-4 border-b border-tw-border">
           <div className="flex items-center justify-between mb-1">
@@ -415,6 +418,7 @@ export default function BoardView({ project, isDirector, actorId }: Props) {
       {/* Create task modal */}
       {showCreateModal && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => setShowCreateModal(false)} />
           <div className="modal-panel w-full max-w-lg overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border bg-gradient-to-br from-tw-primary/[0.07] via-tw-surface to-tw-purple/[0.06]">
               <div>

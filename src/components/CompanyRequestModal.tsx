@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useState } from 'react'
 import { companyApi } from '../services/apiService'
 import { Icon } from './ui/Icon'
@@ -70,6 +71,7 @@ export default function CompanyRequestModal({ onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-4xl max-h-[92vh] overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-tw-border flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

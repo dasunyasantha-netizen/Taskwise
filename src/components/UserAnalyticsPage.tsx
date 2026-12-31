@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useMemo } from 'react'
 import { auditApi } from '../services/apiService'
 import type { IconName } from './ui/Icon'
@@ -111,6 +112,7 @@ function LoginHistoryPanel({ person, onClose }: { person: PersonnelStat; onClose
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <BackLayer onBack={onClose} />
       <div className="modal-panel w-full max-w-lg max-h-[80vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border">

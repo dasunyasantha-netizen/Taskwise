@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useEffect, useMemo, useState } from 'react'
 import { insuranceApi } from '../services/apiService'
 import type { InsurancePolicy, InsuranceQuotation, InsuranceSummary, InsuranceType } from '../types'
@@ -222,6 +223,7 @@ function RecordFormModal({ kind, initial, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 md:p-6 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+      <OverlayBack onBack={onClose} />
       <form onSubmit={submit} className="bg-tw-surface border border-tw-border shadow-panel w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[94dvh] flex flex-col sm:rounded-3xl animate-pop-in" onClick={e => e.stopPropagation()}>
         <div className="shrink-0 px-5 py-4 border-b border-tw-border flex items-center justify-between">
           <div><h2 className="font-bold text-tw-text">{initial ? 'Edit' : 'Create'} {kind === 'quotation' ? 'Quotation' : 'Policy'}</h2><p className="text-xs text-tw-text-secondary mt-0.5">Fields change according to the insurance type.</p></div>
@@ -301,6 +303,7 @@ function ConvertModal({ quotation, onClose, onSaved }: { quotation: InsuranceQuo
   }
   return (
     <div className="fixed inset-0 z-[60] p-4 flex items-center justify-center bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+      <OverlayBack onBack={onClose} />
       <form onSubmit={submit} className="modal-panel w-full max-w-lg max-h-[94dvh] overflow-y-auto p-5" onClick={e => e.stopPropagation()}>
         <h2 className="font-bold text-tw-text text-lg">Convert to Policy</h2><p className="text-sm text-tw-text-secondary mb-4">Quotation {quotation.quotationNumber} · {quotation.customerName}</p>
         {error && <div className="mb-3 alert-error">{error}</div>}
@@ -327,6 +330,7 @@ function RenewModal({ quotation, onClose, onSaved }: { quotation: InsuranceQuota
   const submit = async (e: React.FormEvent) => { e.preventDefault(); setSaving(true); setError(''); try { await insuranceApi.renewQuotation(quotation.id, { premium }); await onSaved(); onClose() } catch (err) { setError(err instanceof Error ? err.message : 'Unable to renew quotation') } setSaving(false) }
   return (
     <div className="fixed inset-0 z-[60] p-4 flex items-center justify-center bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+      <OverlayBack onBack={onClose} />
       <form onSubmit={submit} className="modal-panel w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
         <h2 className="font-bold text-tw-text text-lg">Renew Quotation</h2><p className="text-sm text-tw-text-secondary mb-4">A new quotation will be valid for 30 days.</p>
         {error && <div className="mb-3 alert-error">{error}</div>}
@@ -357,6 +361,7 @@ function ReactivatePolicyModal({ policy, onClose, onSaved }: { policy: Insurance
   const set = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }))
   return (
     <div className="fixed inset-0 z-[60] p-3 sm:p-4 flex items-center justify-center bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+      <OverlayBack onBack={onClose} />
       <form onSubmit={submit} className="modal-panel w-full max-w-xl max-h-[94dvh] overflow-y-auto p-5" onClick={event => event.stopPropagation()}>
         <h2 className="font-bold text-tw-text text-lg">Reactivate Policy</h2>
         <p className="text-sm text-tw-text-secondary mb-4">{policy.policyNumber} · {policy.customerName}</p>
@@ -402,6 +407,7 @@ function RenewPolicyModal({ policy, onClose, onSaved }: { policy: InsurancePolic
   }
   return (
     <div className="fixed inset-0 z-[60] p-3 sm:p-4 flex items-center justify-center bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+      <OverlayBack onBack={onClose} />
       <form onSubmit={submit} className="modal-panel w-full max-w-xl max-h-[94dvh] overflow-y-auto p-5" onClick={event => event.stopPropagation()}>
         <h2 className="font-bold text-tw-text text-lg">Renew Policy</h2>
         <p className="text-sm text-tw-text-secondary mb-1">{policy.policyNumber} · {policy.customerName}</p>
@@ -535,6 +541,7 @@ function DetailModal({ record, kind, onClose, onEdit, onConvert, onRenew, onReac
 
   return (
     <div className="fixed inset-0 z-50 p-3 md:p-6 flex items-center justify-center bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose}>
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className={`shrink-0 px-5 sm:px-6 py-4 ${style.tint}`}>
           <div className="flex items-start gap-3">

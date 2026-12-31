@@ -1,3 +1,4 @@
+import { useBackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage, MONTH_NAMES, WEEKDAY_INITIALS } from '../i18n/Language'
@@ -34,6 +35,7 @@ export default function DatePicker({ value, onChange, placeholder = 'Select date
   const ref = useRef<HTMLDivElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
   const close = useCallback(() => { setOpen(false); ref.current?.querySelector('button')?.focus() }, [])
+  useBackLayer(open, close)
 
   useEffect(() => {
     if (!open) return

@@ -2,7 +2,8 @@
  * Builder: sections and questions of an application. The server cleans and re-checks the
  * schema on save (server/src/helpers/recruitment.ts sanitizeSchema).
  */
-import { useEffect, useState } from 'react'
+import { useBackLayer } from '../../lib/useBackLayer'
+import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/Language'
 import { Icon } from '../ui/Icon'
 import { LoadingBlock } from '../ui/Primitives'
@@ -195,6 +196,17 @@ export default function ApplicationBuilder({ id, onDone, companyName }: { id?: s
     }).catch(e => { setError(e.message); setLoading(false) })
   }, [id])
 
+  // The phone's Back button: preview, then the builder. Unsaved changes ask first.
+  const now = JSON.stringify([title, description, closingMessage, schema])
+  const saved = useRef(now)
+  useEffect(() => { if (!loading) saved.current = now }, [loading]) // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = async () => {
+    if (now !== saved.current && !(await confirm({ title: 'Leave without saving?', message: 'What you typed will be lost.', confirmLabel: 'Leave', tone: 'danger' }))) return
+    onDone(id)
+  }
+  useBackLayer(true, () => { void leave(); return false })
+  useBackLayer(preview, () => setPreview(false))
+
   const setSections = (sections: FormSection[]) => setSchema({ sections })
   const updateSection = (sid: string, patch: Partial<FormSection>) => setSections(schema.sections.map(s => s.id === sid ? { ...s, ...patch } : s))
   const updateQuestion = (sid: string, q: FormQuestion) => updateSection(sid, { questions: schema.sections.find(s => s.id === sid)!.questions.map(x => x.id === q.id ? q : x) })
@@ -247,7 +259,7 @@ export default function ApplicationBuilder({ id, onDone, companyName }: { id?: s
       {dialog}
       <div className="sticky top-0 z-20 -mx-1 px-1 py-2 mb-3 bg-tw-bg/95 backdrop-blur">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-ghost" onClick={() => onDone(id)}><Icon name="arrowLeft" className="w-4 h-4" /> {t('Back')}</button>
+          <button type="button" className="btn-ghost" onClick={leave}><Icon name="arrowLeft" className="w-4 h-4" /> {t('Back')}</button>
           <h1 className="page-title flex-1 min-w-[8rem] truncate">{id ? t('Edit application') : t('New application')}</h1>
           <button type="button" className="btn-secondary" onClick={() => setPreview(true)}><Icon name="eye" className="w-4 h-4" /> {t('Preview as applicant')}</button>
           <button type="button" className="btn-primary" disabled={saving} onClick={save}><Icon name="check" className="w-4 h-4" /> {saving ? t('Saving…') : t('Save application')}</button>
@@ -327,7 +339,7 @@ export default function ApplicationBuilder({ id, onDone, companyName }: { id?: s
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-        <button type="button" className="btn-ghost" onClick={() => onDone(id)}>{t('Cancel')}</button>
+        <button type="button" className="btn-ghost" onClick={leave}>{t('Cancel')}</button>
         <button type="button" className="btn-primary" disabled={saving} onClick={save}>{saving ? t('Saving…') : t('Save application')}</button>
       </div>
     </div>

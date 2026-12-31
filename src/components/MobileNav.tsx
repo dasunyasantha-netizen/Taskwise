@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import { useState } from 'react'
 import type { ViewMode } from '../types'
 import { useLanguage } from '../i18n/Language'
@@ -32,6 +33,7 @@ export default function MobileNav({ primary, more, activeView, onSelect }: Props
     <>
       {open && (
         <div className="md:hidden fixed inset-0 z-30 flex flex-col justify-end">
+          <BackLayer onBack={() => setOpen(false)} />
           <div className="absolute inset-0 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => setOpen(false)} />
           <div className="relative bg-tw-surface rounded-t-3xl border-t border-tw-border shadow-panel animate-slide-up pb-[calc(6rem+env(safe-area-inset-bottom))]">
             <div className="w-10 h-1 bg-tw-border-strong rounded-full mx-auto mt-3 mb-3" />

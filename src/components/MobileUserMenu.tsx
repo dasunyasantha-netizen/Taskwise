@@ -1,3 +1,4 @@
+import { useBackLayer } from '../lib/useBackLayer'
 import { useEffect, useRef, useState } from 'react'
 import type { AuthUser } from '../types'
 import type { PushState } from '../hooks/usePWA'
@@ -29,6 +30,7 @@ export default function MobileUserMenu({ user, roleLabel, onProfile, onSettings,
 }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
+  useBackLayer(open, () => setOpen(false))
   const ref = useRef<HTMLDivElement>(null)
   const initials = user.name.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2)
 

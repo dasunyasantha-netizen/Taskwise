@@ -3,6 +3,8 @@
  * submission detail (side panel on desktop, sheet on phone), bulk status change, CSV export, delete.
  * Applicant answers are always rendered as text.
  */
+import { OverlayBack } from '../ui/OverlayBack'
+import { BackLayer } from '../../lib/useBackLayer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AuthUser } from '../../types'
 import { useLanguage, displayDate } from '../../i18n/Language'
@@ -49,6 +51,7 @@ function ShareBox({ form, onRegenerated }: { form: FormDetail; onRegenerated: (t
       </div>
       {showQr && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('QR code')} onClick={() => setShowQr(false)}>
+          <BackLayer onBack={() => setShowQr(false)} />
           <div className="modal-panel max-w-sm" onClick={e => e.stopPropagation()}>
             <div className="modal-header"><p className="modal-title break-words">{form.title}</p></div>
             <div className="modal-body flex flex-col items-center gap-3">
@@ -136,6 +139,7 @@ function DetailPanel({ formId, responseId, onClose, onChanged }: { formId: strin
   }
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={t('Application details')}>
+      <OverlayBack onBack={onClose} />
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 bg-[#0b1220]/40 cursor-default" onClick={onClose} />
       <div ref={panel} tabIndex={-1} className="relative mt-auto md:mt-0 w-full md:w-[34rem] max-h-[92dvh] md:max-h-none md:h-full overflow-y-auto overscroll-contain bg-tw-surface border-t md:border-t-0 md:border-l border-tw-border rounded-t-3xl md:rounded-none shadow-panel outline-none">
         <div className="sticky top-0 z-10 bg-tw-surface/95 backdrop-blur border-b border-tw-border px-4 py-3 flex flex-wrap items-center gap-2">
@@ -218,6 +222,7 @@ function DeleteDialog({ form, onClose, onDeleted }: { form: FormDetail; onClose:
   const ok = typed.trim().toLowerCase() === form.title.trim().toLowerCase()
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('Delete application')}>
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel max-w-md">
         <div className="modal-header"><p className="modal-title">{t('Delete application')}</p></div>
         <div className="modal-body space-y-3">

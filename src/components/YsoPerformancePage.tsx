@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   ysoApi,
@@ -124,6 +126,7 @@ function Modal({
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-3 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in"
       role="presentation"
     >
+      <OverlayBack onBack={onClose} />
       <div
         ref={ref}
         tabIndex={-1}
@@ -1240,6 +1243,7 @@ function Sheet({ title, overline, lead, onClose, footer, children }: {
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center sm:p-6">
+      <BackLayer onBack={onClose} />
       <div className="absolute inset-0 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={onClose} />
       <section role="dialog" aria-label={typeof title === 'string' ? title : undefined}
         className="relative w-full sm:max-w-4xl max-h-[88dvh] sm:max-h-[min(86vh,760px)] flex flex-col bg-tw-surface border border-tw-border shadow-panel rounded-t-3xl sm:rounded-3xl animate-slide-up sm:animate-pop-in overflow-hidden">

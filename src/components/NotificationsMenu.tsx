@@ -1,3 +1,4 @@
+import { useBackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import type { Notification } from '../types'
@@ -17,6 +18,7 @@ export default function NotificationsMenu({ onOpenTask, onOpenCompanyRequests, o
   const { t } = useLanguage()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
+  useBackLayer(open, () => setOpen(false))
   const ref = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)

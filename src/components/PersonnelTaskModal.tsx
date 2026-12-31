@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect } from 'react'
 import type { Task, TaskComment, AuditLog, Personnel, TaskProgressLog, DeadlineExtension } from '../types'
 import { taskApi, workspaceApi } from '../services/apiService'
@@ -393,6 +395,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-[calc(var(--tw-banner-h,0px)+0.75rem)] sm:pt-[calc(var(--tw-banner-h,0px)+1rem)] bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={() => { if (onBack) { void onBack(); return false } onClose() }} />
       <div className="modal-panel w-full max-w-2xl max-h-[calc(100dvh-var(--tw-banner-h,0px)-1.5rem)] sm:max-h-[calc(100dvh-var(--tw-banner-h,0px)-2rem)] flex flex-col overflow-y-auto overscroll-contain">
 
         {/* ── Return-from-chairman banner ───────────────────────────────── */}
@@ -855,6 +858,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
       {/* ── Extend Deadline modal ───────────────────────────────────────── */}
       {showExtendModal && (
         <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowExtendModal(false); setExtendForm({ newDeadline: '', reason: '', note: '' }); setExtendError('') }} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Extend Deadline</h3>
@@ -908,6 +912,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
       {/* ── Return modal ────────────────────────────────────────────────── */}
       {showReturn && (
         <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowReturn(false); setReturnReason('') }} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Return Task</h3>
@@ -932,6 +937,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
       {/* ── Reassign modal ──────────────────────────────────────────────── */}
       {showReassign && (
         <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowReassign(false); setReassignTarget(''); setReassignReason('') }} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">{task.status === 'PENDING' ? 'Assign Task' : 'Reassign Task'}</h3>
@@ -959,6 +965,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
       {/* ── Submit / Mark Complete confirm ──────────────────────────────── */}
       {showSubmitConfirm && (
         <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <BackLayer onBack={() => setShowSubmitConfirm(false)} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text inline-flex items-center gap-2"><span className="icon-tile tile-amber w-8 h-8 rounded-lg"><Icon name="alert" className="w-4 h-4" /></span> Incomplete Subtasks</h3>
@@ -989,6 +996,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
       {/* ── Supervisor selection modal ───────────────────────────────────── */}
       {showSupervisorModal && (
         <div className="fixed inset-0 flex items-center justify-center z-[70] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <BackLayer onBack={() => setShowSupervisorModal(false)} />
           <div className="modal-panel w-full max-w-sm">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-bold text-tw-text text-base">Select Your Supervisor</h3>
@@ -1061,6 +1069,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
         ]
         return (
           <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+            <OverlayBack onBack={() => setShowChangeAssignees(false)} />
             <div className="modal-panel w-full max-w-md">
               <div className="px-5 py-4 border-b border-tw-border">
                 <h3 className="font-semibold text-tw-text">Change Assignees</h3>
@@ -1171,6 +1180,7 @@ export default function PersonnelTaskModal({ task, actorId, departmentId, mySupe
       {/* ── Create subtask modal ─────────────────────────────────────────── */}
       {showSubtask && (
         <div className="fixed inset-0 flex items-center justify-center z-[60] p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+          <OverlayBack onBack={() => { setShowSubtask(false); setActionError('') }} />
           <div className="modal-panel w-full max-w-md">
             <div className="px-5 py-4 border-b border-tw-border">
               <h3 className="font-semibold text-tw-text">Create Subtask</h3>

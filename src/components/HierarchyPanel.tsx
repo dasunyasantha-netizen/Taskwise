@@ -1,3 +1,4 @@
+import { OverlayBack } from './ui/OverlayBack'
 import React, { useState, useEffect } from 'react'
 import type { AuthUser, Layer, Department, Personnel } from '../types'
 import { workspaceApi, type ManagerCandidate } from '../services/apiService'
@@ -1157,6 +1158,7 @@ function PersonnelTab({ allPersonnel, layers, allDepts, personnelSearch, setPers
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in">
+      <OverlayBack onBack={onClose} />
       <div className="modal-panel w-full max-w-md max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col my-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b border-tw-border flex-shrink-0">
           <h3 className="font-semibold text-tw-text">{title}</h3>

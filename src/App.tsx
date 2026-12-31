@@ -1,3 +1,4 @@
+import { startBackNav } from './lib/backNav'
 import React, { useState, useEffect } from 'react'
 import type { AuthUser, ViewMode } from './types'
 import { VersionBanner } from './components/VersionBanner'
@@ -11,7 +12,7 @@ import MigrationContactModal from './components/MigrationContactModal'
 import SyswiseCompanySelection from './components/SyswiseCompanySelection'
 import InsurancePolicyCompletionPrompt from './components/InsurancePolicyCompletionPrompt'
 import { authApi, noticeApi, type Notice } from './services/apiService'
-import { captureLaunchSource, reconnectUrl, sharedIdentityUrl, type LaunchSource } from './services/launchSource'
+import { captureLaunchSource, launcherHomeUrl, reconnectUrl, sharedIdentityUrl, type LaunchSource } from './services/launchSource'
 import { LanguageProvider, viewingLanguage } from './i18n/Language'
 import { Icon } from './components/ui/Icon'
 import { LoadingBlock } from './components/ui/Primitives'
@@ -196,6 +197,11 @@ function SignedInApp() {
       window.removeEventListener('storage', handleSharedSignOut)
     }
   }, [])
+
+  // The phone's Back button (handbook STD-34): Back from the first screen opens Pickiti. Starts once the person is
+  // in, so the sign-in address is never a step back.
+  const signedIn = Boolean(user)
+  useEffect(() => { if (signedIn) startBackNav(() => launcherHomeUrl('pickiti'), import.meta.env.BASE_URL) }, [signedIn])
 
   const handleLogin = (token: string, userData: AuthUser) => {
     localStorage.setItem(TOKEN_KEY, token)

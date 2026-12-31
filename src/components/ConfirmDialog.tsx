@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../i18n/Language'
@@ -90,6 +91,7 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
 
   return createPortal(
     <div className="modal-backdrop z-[10000]" onMouseDown={event => { if (event.target === event.currentTarget) onSettle(false) }}>
+      <BackLayer onBack={() => onSettle(false)} />
       <div
         role="alertdialog"
         aria-modal="true"

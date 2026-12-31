@@ -1,3 +1,5 @@
+import { OverlayBack } from './ui/OverlayBack'
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef } from 'react'
 import TestingNowBanner from './TestingNowBanner'
 import type { AuthUser, ViewMode, Project, Task, AuditLog, TaskComment, Layer, Personnel } from '../types'
@@ -376,6 +378,7 @@ function ApprovalTaskRow({
             {/* ── Send Back modal ── */}
             {showReject && (
               <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={e => e.stopPropagation()}>
+                <OverlayBack onBack={() => { setShowReject(false); setRejectReason('') }} />
                 <div className="modal-panel w-full max-w-md">
                   <div className="px-5 py-4 border-b border-tw-border">
                     <h3 className="font-semibold text-tw-text">Send Back for Revision</h3>
@@ -414,6 +417,7 @@ function ApprovalTaskRow({
       {showAssignNext && (
         <tr><td colSpan={7} className="p-0">
           <div className="fixed inset-0 flex items-start justify-center z-50 p-4 overflow-y-auto bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={e => e.stopPropagation()}>
+            <OverlayBack onBack={() => setShowAssignNext(false)} />
             <div className="modal-panel w-full max-w-lg my-4">
               <div className="px-5 py-4 border-b border-tw-border">
                 <h3 className="font-bold text-tw-text text-base">Approve &amp; Assign Next Task</h3>
@@ -796,7 +800,8 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
       return
     }
     const scrollTop = mainRef.current?.scrollTop ?? 0
-    setViewHistory(h => [...h, { view: currentView, scrollTop }])
+    // The first screen starts afresh: Back from it opens Pickiti, not the pages visited before.
+    setViewHistory(h => v === 'director_dashboard' ? [] : [...h, { view: currentView, scrollTop }])
     setView(v)
   }
   const goBack = () => {
@@ -815,6 +820,11 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
       })
     }
   }
+  // The phone's Back button does what the arrow does: one step for each page visited, one for an open person.
+  const phoneBack = <>
+    {viewHistory.map((_, i) => <BackLayer key={i} onBack={goBack} />)}
+    {currentView === 'yso_performance' && ysoHasSelection && <BackLayer onBack={goBack} />}
+  </>
   const canGoBack = (viewHistory.length > 0 && currentView !== 'director_dashboard') || (currentView === 'yso_performance' && ysoHasSelection)
   const [stats, setStats] = useState({ projects: 0, totalTasks: 0, overdue: 0, pending_approval: 0 })
   const [recentTasks, setRecentTasks] = useState<Task[]>([])
@@ -949,6 +959,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
 
   return (
     <div className="min-h-screen bg-tw-bg flex relative overflow-x-clip">
+      {phoneBack}
 
       {/* ── Watermark ───────────────────────────────────────────────────── */}
       {currentView !== 'letters' && <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
@@ -1048,6 +1059,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
             )}
             {showIOSGuide && (
               <div className="fixed inset-0 z-50 flex items-end justify-center p-4 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in" onClick={() => setShowIOSGuide(false)}>
+                <BackLayer onBack={() => setShowIOSGuide(false)} />
                 <div className="modal-panel w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
                   <h3 className="font-semibold text-tw-text mb-3 text-center">Install TaskWise</h3>
                   <div className="space-y-3 text-sm text-tw-text-secondary">
@@ -1088,7 +1100,7 @@ export default function DirectorDashboard({ user, currentView, setView, onLogout
               onOpenCompanyRequests={() => navigate('company_requests')}
             />
             {/* Mobile user menu */}
-            <MobileUserMenu user={user} roleLabel="Director" onProfile={() => setView('profile' as ViewMode)} onSettings={() => setView('settings' as ViewMode)} onLogout={onLogout} onUserUpdate={onUserUpdate} onRefresh={refreshAll} launcher={{ href: launcherHomeUrl('pickiti'), label: 'Back to Pickiti' }} onInstall={canInstall ? (isIOS ? () => setShowIOSGuide(true) : installApp) : undefined} push={pushState} onEnablePush={enablePush} />
+            <MobileUserMenu user={user} roleLabel="Director" onProfile={() => navigate('profile' as ViewMode)} onSettings={() => navigate('settings' as ViewMode)} onLogout={onLogout} onUserUpdate={onUserUpdate} onRefresh={refreshAll} launcher={{ href: launcherHomeUrl('pickiti'), label: 'Back to Pickiti' }} onInstall={canInstall ? (isIOS ? () => setShowIOSGuide(true) : installApp) : undefined} push={pushState} onEnablePush={enablePush} />
           </div>
         </header>
         <TestingNowBanner />

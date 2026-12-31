@@ -1,3 +1,4 @@
+import { BackLayer } from '../lib/useBackLayer'
 import React, { useState, useEffect, useRef } from 'react'
 import { Icon } from './ui/Icon'
 
@@ -99,6 +100,7 @@ export default function ProgressUpdateSheet({
         {/* Bottom sheet */}
         {sheetOpen && (
           <div className="fixed inset-0 z-50 flex flex-col justify-end">
+            <BackLayer onBack={() => setSheetOpen(false)} />
             {/* Backdrop */}
             <div
               className="absolute inset-0 bg-[#0b1220]/50 backdrop-blur-[3px] animate-fade-in"
