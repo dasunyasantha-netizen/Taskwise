@@ -1,4 +1,4 @@
-/** Self-serve companies: start one per phone with no approval, 30-day trial, then the Free plan. */
+/** Self-serve companies: start one per phone with no approval, 3 free months, then the Free plan. */
 import 'dotenv/config'
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
@@ -44,14 +44,14 @@ async function main() {
   await test('a person with no role can still open TaskWise and start a company', async () => {
     const r = await exchange()
     assert.equal(r.statusCode, 200); assert.deepEqual(r.body.roles, [])
-    assert.equal(r.body.canStartCompany, true); assert.equal(r.body.trialDays, 30); assert.equal(r.body.freeSeats, 3)
+    assert.equal(r.body.canStartCompany, true); assert.equal(r.body.trialMonths, 3); assert.equal(r.body.freeSeats, 3)
     choice = r.body
   })
   await test('starting a company needs the trial to be acknowledged', async () => {
     const r = res(); await sso.createSyswiseCompany(req({ selectionToken: choice.selectionToken, name: 'Asha Builders' }), r)
     assert.equal(r.statusCode, 400); assert.equal(await db.company.count(), 0)
   })
-  await test('the creator becomes Director of a 30-day trial company and is signed in', async () => {
+  await test('the creator becomes Director of a company with 3 free months and is signed in', async () => {
     const r = res(); await sso.createSyswiseCompany(req({ selectionToken: choice.selectionToken, name: 'Asha Builders', understood: true }), r)
     assert.equal(r.statusCode, 200, JSON.stringify(r.body))
     user = r.body.user; token = r.body.token
@@ -59,7 +59,7 @@ async function main() {
     const company = await db.company.findFirstOrThrow()
     assert.equal(company.subscribed, false); assert.equal(company.createdByPhone, PHONE); assert.equal(company.prefix, 'AB')
     const days = (company.trialEndsAt!.getTime() - Date.now()) / 86_400_000
-    assert.ok(days > 29.9 && days <= 30, String(days))
+    assert.ok(days > 88.9 && days <= 92, String(days))
     assert.equal((await authorize(token)).allowed, true)
   })
   await test('one free company per phone', async () => {

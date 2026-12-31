@@ -1,10 +1,18 @@
 import prisma from '../prisma'
 
-// Anyone can start one company per Pickiti phone, with no approval, on a 30-day free trial.
+// Anyone can start one company per Pickiti phone, with no approval, free for
+// its first 3 months (launch offer, Dasun 2026-12-31).
 // After it an unsubscribed company is on the Free plan: up to FREE_SEATS team members
 // (active directors and staff positions). Billing is not built yet, so a Syswise admin
 // sets `subscribed` by hand.
-export const TRIAL_DAYS = 30
+export const TRIAL_MONTHS = 3
+/** Three calendar months on, at the same time of day (31 Dec -> 31 Mar; 30 Nov -> 28 Feb). */
+export function trialEnd(from = new Date()): Date {
+  const end = new Date(from)
+  end.setUTCMonth(end.getUTCMonth() + TRIAL_MONTHS)
+  if (end.getUTCDate() !== from.getUTCDate()) end.setUTCDate(0)
+  return end
+}
 export const FREE_SEATS = 3
 
 export type Plan = 'trial' | 'free' | 'subscribed'
@@ -32,6 +40,6 @@ export async function planSummary(companyId: string | null | undefined) {
   return { plan, trialEndsAt: company!.trialEndsAt, seatsUsed: await seatsUsed(companyId), freeSeats: FREE_SEATS }
 }
 
-export const SEAT_LIMIT_MESSAGE = `The free trial has ended and the Free plan allows ${FREE_SEATS} team members. Subscribe to add more people.`
-export const OVER_CAP_MESSAGE = `The free trial has ended and the Free plan allows ${FREE_SEATS} team members. ` +
+export const SEAT_LIMIT_MESSAGE = `The free months have ended and the Free plan allows ${FREE_SEATS} team members. Subscribe to add more people.`
+export const OVER_CAP_MESSAGE = `The free months have ended and the Free plan allows ${FREE_SEATS} team members. ` +
   'Subscribe, or remove team members, to keep adding and changing work.'

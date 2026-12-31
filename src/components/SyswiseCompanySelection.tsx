@@ -118,13 +118,13 @@ export default function SyswiseCompanySelection({ code, onLogin }: {
             <h2 className="font-semibold text-tw-text">Start your own company</h2>
             <p className="mt-1 text-sm text-tw-text-secondary">You become its Director and add your team. No approval needed.</p>
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
-              <p className="font-semibold">This is a {identity!.trialDays}-day free trial.</p>
-              <p className="mt-1">When the trial ends you will need to buy a subscription to keep every feature. Without one, your company is
-                capped at the Free plan: up to {identity!.freeSeats} team members. Your work stays yours either way. One free trial per mobile number.</p>
+              <p className="font-semibold">Free for your first {identity!.trialMonths} months.</p>
+              <p className="mt-1">After that you will need to buy a subscription to keep every feature. Without one, your company is
+                capped at the Free plan: up to {identity!.freeSeats} team members. Your work stays yours either way. One free company per mobile number.</p>
             </div>
             <label className="mt-3 flex items-start gap-2 text-[13px] text-tw-text">
               <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-0.5" />
-              <span>I understand this is a free trial and that after {identity!.trialDays} days it needs a subscription or moves to the Free plan.</span>
+              <span>I understand it is free for {identity!.trialMonths} months and that after them it needs a subscription or moves to the Free plan.</span>
             </label>
             <div className="mt-3 flex gap-2">
               <input className="input flex-1" maxLength={120} required value={name} onChange={e => setName(e.target.value)} placeholder="Company name" />

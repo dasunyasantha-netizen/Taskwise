@@ -11,7 +11,7 @@ const TILES = role('t1', 'tiles', 'Lanka Tiles', 'Director', 'free')
 async function chooser(page: Page, roles: Role[], query = '') {
   const picked: string[] = []
   await page.route('**/auth/syswise/**', async route => {
-    if (route.request().url().endsWith('/exchange')) return route.fulfill({ json: { selectionToken: 's', roles, phone: '0700000000', canStartCompany: true, trialDays: 30, freeSeats: 3 } })
+    if (route.request().url().endsWith('/exchange')) return route.fulfill({ json: { selectionToken: 's', roles, phone: '0700000000', canStartCompany: true, trialMonths: 3, freeSeats: 3 } })
     picked.push(route.request().postDataJSON().contactId)
     return route.fulfill({ status: 403, json: { error: 'Stopped by the test.' } })
   })

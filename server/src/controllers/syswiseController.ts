@@ -8,7 +8,7 @@ import { fixedRoleMetadata, isRoleAlias } from '../helpers/fixedRoles'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
 import { accountsCompanyId } from '../helpers/accountsFeed'
-import { companyPlan, FREE_SEATS, planSummary, TRIAL_DAYS } from '../helpers/plans'
+import { companyPlan, FREE_SEATS, planSummary, trialEnd, TRIAL_MONTHS } from '../helpers/plans'
 import { makeLoginId, normalizeSriLankanPhone } from '../helpers/phone'
 import { suggestAvailablePrefix } from '../helpers/prefix'
 import { syncMigrationContact } from './migrationContactController'
@@ -122,7 +122,7 @@ export async function exchangeSyswiseCode(req: Request, res: Response): Promise<
       phone: identity.user.phone || '', name: identity.user.name || '' }, process.env.JWT_SECRET!, { expiresIn: '15m' })
     res.setHeader('Cache-Control', 'no-store')
     res.json({ selectionToken, roles, phone: identity.user.phone || '', canStartCompany: await canStartCompany(identity.user.phone),
-      trialDays: TRIAL_DAYS, freeSeats: FREE_SEATS })
+      trialMonths: TRIAL_MONTHS, freeSeats: FREE_SEATS })
   } catch { res.status(503).json({ error: 'Could not connect to Syswise. Please try again.' }) }
 }
 
@@ -169,7 +169,7 @@ export async function selectSyswiseRole(req: Request, res: Response): Promise<vo
 }
 
 // POST /api/auth/syswise/new-company — anyone starts one company per phone, with no approval.
-// It opens on a 30-day free trial; afterwards it needs a subscription or is capped at the
+// It is free for its first 3 months; afterwards it needs a subscription or is capped at the
 // Free plan. The person becomes its Director and is signed straight in.
 export async function createSyswiseCompany(req: Request, res: Response): Promise<void> {
   let proof: Choice
@@ -196,7 +196,7 @@ export async function createSyswiseCompany(req: Request, res: Response): Promise
       const company = await tx.company.create({ data: {
         legalName: name, displayName: name, registrationNumber: `SELF-${randomBytes(6).toString('hex').toUpperCase()}`,
         prefix, status: 'ACTIVE', workspaceId: workspace.id, subscribed: false,
-        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86_400_000), createdByPhone: mobile.e164,
+        trialEndsAt: trialEnd(), createdByPhone: mobile.e164,
       } })
       await tx.workspace.update({ where: { id: workspace.id }, data: { companyId: company.id } })
       const director = await tx.director.create({ data: {
@@ -207,7 +207,7 @@ export async function createSyswiseCompany(req: Request, res: Response): Promise
       const contact = await tx.migrationRoleContact.create({ data: { actorType: 'director', actorId: director.id,
         workspaceId: workspace.id, companyId: company.id, country: 'LK', phoneE164: mobile.e164, syswiseUserId: proof.syswiseUserId } })
       await tx.auditLog.create({ data: { workspaceId: workspace.id, event: 'COMPANY_SELF_SERVE_CREATED', actorDirectorId: director.id,
-        actorType: 'director', payload: { companyId: company.id, prefix, trialDays: TRIAL_DAYS } } })
+        actorType: 'director', payload: { companyId: company.id, prefix, trialMonths: TRIAL_MONTHS } } })
       return { contact, director }
     })
     // Tell Syswise, so this role is listed the next time the person opens Taskwise.

@@ -9,10 +9,10 @@ export function planText(plan: CompanyPlan): string {
   const seats = plan.freeSeats ?? 3
   if (plan.plan === 'trial') {
     const days = daysLeft(plan.trialEndsAt)
-    return `Free trial: ${days} day${days === 1 ? '' : 's'} left. After it, subscribe or the company moves to the Free plan (up to ${seats} team members).`
+    return `Free for ${days} more day${days === 1 ? '' : 's'}. After that, subscribe or the company moves to the Free plan (up to ${seats} team members).`
   }
   if ((plan.seatsUsed ?? 0) > seats) {
-    return `The free trial has ended. The Free plan allows ${seats} team members and you have ${plan.seatsUsed}: everything is view-only until you subscribe or remove team members.`
+    return `The free months have ended. The Free plan allows ${seats} team members and you have ${plan.seatsUsed}: everything is view-only until you subscribe or remove team members.`
   }
   return `Free plan: ${plan.seatsUsed ?? 0} of ${seats} team members. Subscribe to add more people.`
 }
