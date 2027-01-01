@@ -69,10 +69,10 @@ async function main() {
   const bcrypt = (await import('bcryptjs')).default
   const companyCtrl = await import('../controllers/companyRequestController')
   const authCtrl = await import('../controllers/authController')
+  const { SUPPORT_PROOF_PREFIX, SUPPORT_PURPOSE } = await import('../controllers/supportVerificationController')
   const wsCtrl = await import('../controllers/workspaceController')
   const taskCtrl = await import('../controllers/taskController')
   const auditCtrl = await import('../controllers/auditController')
-  const { SUPPORT_PROOF_PREFIX, SUPPORT_PURPOSE } = await import('../controllers/supportVerificationController')
   const { computeWorkspaceScores } = await import('../helpers/scoring')
   const insuranceCtrl = await import('../controllers/insuranceController')
   const { FEATURES, requireFeature } = await import('../helpers/features')
@@ -1175,22 +1175,38 @@ async function main() {
       user: ycAdminUser,
       body: { targetActorId: ffStaff.id, targetActorType: 'personnel', reason: 'Approved support ticket', stepUpToken: passwordToken },
     }), res)
+    // 403, not 401: the administrator stays signed in and is asked for the passkey again.
     assert.equal(res.statusCode, 403)
+    assert.equal(await prisma.impersonationSession.count({ where: { adminId: adminDir.id } }), 0)
   })
 
   await test('Passkey-verified support access is cross-company, audited, and immediately revocable', async () => {
     const ffStaff = await prisma.personnel.findFirstOrThrow({ where: { loginId: 'FF0759999999' } })
-    // The proof the passkey check hands out: for support access only, and usable once.
-    const proofId = 'onboarding-support-proof'
-    await prisma.director.update({ where: { id: adminDir.id }, data: { webAuthnChallenge: SUPPORT_PROOF_PREFIX + proofId } })
-    const stepUpToken = jwt.sign({ purpose: SUPPORT_PURPOSE, adminId: adminDir.id, proofId }, process.env.JWT_SECRET!, { expiresIn: '5m' })
-    const startRes = mockRes()
-    await authCtrl.startImpersonation(mockReq({
+    const start = (stepUpToken: string, res: any) => authCtrl.startImpersonation(mockReq({
       user: ycAdminUser,
       body: { targetActorId: ffStaff.id, targetActorType: 'personnel', reason: 'Approved support ticket TW-1042', stepUpToken },
       ip: '10.8.0.1',
-    }), startRes)
+    }), res)
+    // A passkey sign-in token is not enough: support access needs its own one-time proof.
+    const signInToken = jwt.sign(
+      { actorId: adminDir.id, actorType: 'director', workspaceId: ycWs.id, authenticationMethod: 'webauthn' },
+      process.env.JWT_SECRET!,
+      { expiresIn: '5m' },
+    )
+    const signInRes = mockRes()
+    await start(signInToken, signInRes)
+    assert.equal(signInRes.statusCode, 403)
+
+    // The proof supportVerificationVerify leaves after a real passkey check (covered in supportAccess.test.ts).
+    const proofId = 'onboarding-test-proof'
+    await prisma.director.update({ where: { id: adminDir.id }, data: { webAuthnChallenge: SUPPORT_PROOF_PREFIX + proofId } })
+    const stepUpToken = jwt.sign({ purpose: SUPPORT_PURPOSE, adminId: adminDir.id, proofId }, process.env.JWT_SECRET!, { expiresIn: '5m' })
+    const startRes = mockRes()
+    await start(stepUpToken, startRes)
     assert.equal(startRes.statusCode, 200)
+    const replayRes = mockRes()
+    await start(stepUpToken, replayRes)
+    assert.equal(replayRes.statusCode, 403) // the proof works once
     assert.equal(startRes.body.user.workspaceId, ffWorkspace!.id)
     assert.equal(startRes.body.user.impersonation.reason, 'Approved support ticket TW-1042')
 
