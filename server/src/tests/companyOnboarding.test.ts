@@ -72,6 +72,7 @@ async function main() {
   const wsCtrl = await import('../controllers/workspaceController')
   const taskCtrl = await import('../controllers/taskController')
   const auditCtrl = await import('../controllers/auditController')
+  const { SUPPORT_PROOF_PREFIX, SUPPORT_PURPOSE } = await import('../controllers/supportVerificationController')
   const { computeWorkspaceScores } = await import('../helpers/scoring')
   const insuranceCtrl = await import('../controllers/insuranceController')
   const { FEATURES, requireFeature } = await import('../helpers/features')
@@ -562,13 +563,18 @@ async function main() {
     assert.equal(res.body.vehicleNumber, null)
   })
 
+  // Dates count from today, so these tests don't run out. Days and months are Sri Lanka's, like the app's.
+  const isoDay = (date: Date) => date.toISOString().slice(0, 10)
+  const sriLankaNow = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000)
+  const inDays = (days: number) => isoDay(new Date(sriLankaNow().getTime() + days * 24 * 60 * 60 * 1000))
+
   let motorPolicyId = ''
   await test('An active quotation converts to a policy with a partial-payment balance', async () => {
     const res = mockRes()
     await insuranceCtrl.convertQuotation(mockReq({
       user: ffInsuranceUser,
       params: { id: motorQuotationId },
-      body: { premium: 130000, gwp: 125000, companyPolicyNumber: 'FF/MOT/100', salesCode: 'SC-100', businessType: 'NEW', issueDate: '2026-08-05', expiryDate: '2027-08-04', paid: false, paymentAmount: 30000 },
+      body: { premium: 130000, gwp: 125000, companyPolicyNumber: 'FF/MOT/100', salesCode: 'SC-100', businessType: 'NEW', issueDate: inDays(0), expiryDate: inDays(364), paid: false, paymentAmount: 30000 },
     }), res)
     assert.equal(res.statusCode, 201)
     assert.equal(res.body.paymentAmount, 30000)
@@ -646,7 +652,6 @@ async function main() {
     assert.equal(renewRes.body.renewedFromId, original.id)
   })
 
-  const isoDay = (date: Date) => date.toISOString().slice(0, 10)
   const marinePolicyBody = (extra: Record<string, unknown>) => ({
     insuranceType: 'MARINE', customerName: 'Month Test', contactNumber: '0770000000',
     companyPolicyNumber: `FF/MAR/${Math.floor(Math.random() * 1e6)}`, salesCode: 'SC-MONTH', businessType: 'NEW',
@@ -656,7 +661,7 @@ async function main() {
   })
 
   await test('The summary counts only the current month and nets cancellations off written GWP', async () => {
-    const now = new Date()
+    const now = sriLankaNow()
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
     const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15))
     const nextYear = new Date(Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth(), 1))
@@ -693,7 +698,7 @@ async function main() {
   })
 
   await test('An active policy can be renewed into a new record, leaving the old month untouched', async () => {
-    const now = new Date()
+    const now = sriLankaNow()
     const nextYear = new Date(Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth(), 1))
     const seed = mockRes()
     await insuranceCtrl.createPolicy(mockReq({
@@ -752,7 +757,7 @@ async function main() {
   await test('Motor policies with no payment after 30 days are cancelled and can be reactivated with payment', async () => {
     const policy = await prisma.insurancePolicy.update({
       where: { id: motorPolicyId },
-      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date('2027-09-10'), paid: false, paymentAmount: 0, status: 'ACTIVE' },
+      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date(inDays(250)), paid: false, paymentAmount: 0, status: 'ACTIVE' },
     })
     const listRes = mockRes()
     await insuranceCtrl.listPolicies(mockReq({ user: ffInsuranceUser, query: {} }), listRes)
@@ -762,7 +767,7 @@ async function main() {
     await insuranceCtrl.reactivatePolicy(mockReq({
       user: ffInsuranceUser,
       params: { id: policy.id },
-      body: { companyPolicyNumber: 'FF/MOT/201', salesCode: 'SC-201', businessType: 'RENEWAL', premium: 18000, gwp: 17000, issueDate: '2026-08-11', expiryDate: '2027-08-10', paymentAmount: 5000 },
+      body: { companyPolicyNumber: 'FF/MOT/201', salesCode: 'SC-201', businessType: 'RENEWAL', premium: 18000, gwp: 17000, issueDate: inDays(0), expiryDate: inDays(364), paymentAmount: 5000 },
     }), reactivateRes)
     assert.equal(reactivateRes.statusCode, 200)
     assert.equal(reactivateRes.body.status, 'ACTIVE')
@@ -774,7 +779,7 @@ async function main() {
     // Same unpaid, long-overdue shape as the motor case above — but travel, so it must not lapse.
     await prisma.insurancePolicy.update({
       where: { id: directPolicyId },
-      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date('2027-09-10'), paid: false, paymentAmount: 0, status: 'ACTIVE' },
+      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date(inDays(250)), paid: false, paymentAmount: 0, status: 'ACTIVE' },
     })
     const listRes = mockRes()
     await insuranceCtrl.listPolicies(mockReq({ user: ffInsuranceUser, query: {} }), listRes)
@@ -784,7 +789,7 @@ async function main() {
   await test('A part-paid motor policy is cancelled when the balance is still outstanding at 30 days', async () => {
     await prisma.insurancePolicy.update({
       where: { id: motorPolicyId },
-      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date('2027-09-10'), paid: false, paymentAmount: 30000, premium: 130000, status: 'ACTIVE', cancelledAt: null },
+      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date(inDays(250)), paid: false, paymentAmount: 30000, premium: 130000, status: 'ACTIVE', cancelledAt: null },
     })
     const listRes = mockRes()
     await insuranceCtrl.listPolicies(mockReq({ user: ffInsuranceUser, query: {} }), listRes)
@@ -818,7 +823,7 @@ async function main() {
   await test('A part-paid non-motor policy is never cancelled for the outstanding balance', async () => {
     await prisma.insurancePolicy.update({
       where: { id: directPolicyId },
-      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date('2027-09-10'), paid: false, paymentAmount: 1, status: 'ACTIVE', cancelledAt: null },
+      data: { issueDate: new Date('2026-01-01'), expiryDate: new Date(inDays(250)), paid: false, paymentAmount: 1, status: 'ACTIVE', cancelledAt: null },
     })
     const listRes = mockRes()
     await insuranceCtrl.listPolicies(mockReq({ user: ffInsuranceUser, query: {} }), listRes)
@@ -870,7 +875,7 @@ async function main() {
     const listRes = mockRes(); await insuranceCtrl.listPolicies(mockReq({ user: ffInsuranceUser, query: {} }), listRes)
     assert.equal(listRes.body.find((row: any) => row.id === directPolicyId).status, 'EXPIRED')
     const res = mockRes()
-    await insuranceCtrl.reactivatePolicy(mockReq({ user: ffInsuranceUser, params: { id: directPolicyId }, body: { companyPolicyNumber: 'FF/TRV/202', salesCode: 'SC-202', businessType: 'RENEWAL', premium: 19000, gwp: 18500, issueDate: '2026-08-11', expiryDate: '2027-08-10', paymentAmount: 6000 } }), res)
+    await insuranceCtrl.reactivatePolicy(mockReq({ user: ffInsuranceUser, params: { id: directPolicyId }, body: { companyPolicyNumber: 'FF/TRV/202', salesCode: 'SC-202', businessType: 'RENEWAL', premium: 19000, gwp: 18500, issueDate: inDays(0), expiryDate: inDays(364), paymentAmount: 6000 } }), res)
     assert.equal(res.statusCode, 200)
     assert.equal(res.body.status, 'ACTIVE')
   })
@@ -1170,16 +1175,15 @@ async function main() {
       user: ycAdminUser,
       body: { targetActorId: ffStaff.id, targetActorType: 'personnel', reason: 'Approved support ticket', stepUpToken: passwordToken },
     }), res)
-    assert.equal(res.statusCode, 401)
+    assert.equal(res.statusCode, 403)
   })
 
   await test('Passkey-verified support access is cross-company, audited, and immediately revocable', async () => {
     const ffStaff = await prisma.personnel.findFirstOrThrow({ where: { loginId: 'FF0759999999' } })
-    const stepUpToken = jwt.sign(
-      { actorId: adminDir.id, actorType: 'director', workspaceId: ycWs.id, authenticationMethod: 'webauthn' },
-      process.env.JWT_SECRET!,
-      { expiresIn: '5m' },
-    )
+    // The proof the passkey check hands out: for support access only, and usable once.
+    const proofId = 'onboarding-support-proof'
+    await prisma.director.update({ where: { id: adminDir.id }, data: { webAuthnChallenge: SUPPORT_PROOF_PREFIX + proofId } })
+    const stepUpToken = jwt.sign({ purpose: SUPPORT_PURPOSE, adminId: adminDir.id, proofId }, process.env.JWT_SECRET!, { expiresIn: '5m' })
     const startRes = mockRes()
     await authCtrl.startImpersonation(mockReq({
       user: ycAdminUser,

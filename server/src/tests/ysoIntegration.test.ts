@@ -125,9 +125,28 @@ async function main() {
       companyId: company.id,
     },
   })
+  // Everyone signs in through Pickiti, so each role needs the person who holds it.
+  let account = 0
+  const accounts = new Map<string, number>()
+  for (const [actorType, actorId] of [
+    ...[ad, ad2, yso, other, doctor].map((p) => ['personnel', p.id]),
+    ['director', director.id],
+  ]) {
+    accounts.set(actorId, ++account)
+    await db.migrationRoleContact.create({
+      data: { actorType, actorId, workspaceId: workspace.id, syswiseUserId: account, country: 'LK', phoneE164: `+9477000000${account}` },
+    })
+  }
   const token = (id: string, type = 'personnel', ws = workspace.id) =>
     jwt.sign(
-      { actorId: id, actorType: type, workspaceId: ws },
+      {
+        actorId: id,
+        actorType: type,
+        workspaceId: ws,
+        authenticationMethod: 'syswise',
+        syswiseUserId: accounts.get(id),
+        assignmentVersion: 1,
+      },
       process.env.JWT_SECRET!
     )
   const tokens = {
